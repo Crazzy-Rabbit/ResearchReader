@@ -28,6 +28,9 @@ def bundle(key):
     arc=root/'runtime.tar.gz'
     if hashlib.sha256(arc.read_bytes()).hexdigest()!=TARGETS[key]['sha256']:
         raise ValueError('Runtime integrity error')
+    for name in ('pdf.min.mjs','pdf.worker.min.mjs'):
+        if not (BASE/'static/pdfjs/build'/name).is_file():
+            raise FileNotFoundError('Missing PDF.js component: '+name)
     dst=OUT/f'ResearchReader-{VERSION}-{key}.zip'
     with ZipFile(dst,'w') as z:
         with tarfile.open(arc) as t:

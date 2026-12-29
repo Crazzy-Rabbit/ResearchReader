@@ -16,6 +16,14 @@ from test_engine import synthetic_pdf
 
 
 class FreshAccount(unittest.TestCase):
+    def test_reader_modules(self):
+        client=app.app.test_client()
+        for name in ('pdf.min.mjs','pdf.worker.min.mjs'):
+            with self.subTest(module=name), client.get('/static/pdfjs/build/'+name,base_url=app.URL) as r:
+                self.assertEqual(r.status_code,200)
+                self.assertIn(r.mimetype,('application/javascript','text/javascript'))
+                self.assertGreater(len(r.data),100000)
+
     def test_roundtrip(self):
         with TemporaryDirectory() as folder:
             root=Path(folder).resolve()
