@@ -1,125 +1,174 @@
 # 功能图集
 
-[阅读步骤](guide.md)　[安装说明和论文出处](../README.md)
+[回到首页](../README.md)　[查看操作步骤](guide.md)
 
-点击下方功能名查看界面。图表浏览展示 OSCA 论文，其他页面使用模拟文献。
+点开感兴趣的问题看截图。图片里的笔记和分类仅作示例。
 
-## 阅读工作空间
+## 整理论文
 
 <details>
-<summary>垂直标签与分组</summary>
+<summary>文件名是自己起的，导入后还认得出来吗？</summary>
 
-![垂直标签与分组](images/vertical.png)
+比如你把论文存成 `mvSuSiE.pdf`，列表里会把这个短名字和完整题名放在一起。记得哪一个都能搜。
+
+![文献别名和题名](images/real-library.png)
 
 </details>
 
 <details>
-<summary>专题工作空间</summary>
+<summary>同一篇既讲 GWAS，又讲精细定位，放哪里？</summary>
+
+可以同时放进多个分类。打开上级分类时，同一篇只计一次。
+
+![多级自定义分类](images/classes.png)
+
+</details>
+
+## 读一篇论文
+
+<details>
+<summary>边看图边做笔记，屏幕怎么排？</summary>
+
+左边翻 PDF，右边的笔记不会跟着翻页。选中一句原文就能摘录，也可以直接把截图粘贴到右边。
+
+![OSCA 图 1 和右侧阅读笔记](images/osca.png)
+
+</details>
+
+<details>
+<summary>公式里有个上下标看不清，怎么局部放大？</summary>
+
+按住 `M`，把鼠标移到要看的位置。松开后仍然留在这一页。
+
+![局部放大镜](images/loupe.png)
+
+</details>
+
+<details>
+<summary>读到式 (3)，想核对前面的公式和变量定义</summary>
+
+用「逐行推导」对照相邻的式子。需要查符号时，选中它点「速查」，查看作者在哪一页解释过。
+
+![跨族裔联合分析论文中的公式](images/formula.png)
+
+![核对符号定义](images/definitions.png)
+
+</details>
+
+<details>
+<summary>正文提到补充材料，怎么找到对应的小节？</summary>
+
+左边保留正文，在右边看附录。也可以查一个关键词，让正文和附件里的结果一起显示。
+
+![正文和补充章节](images/linked.png)
+
+![在正文和补充材料里查同一个词](images/unified.png)
+
+</details>
+
+<details>
+<summary>我在 PDF 里画过哪些重点？</summary>
+
+页边色标可以预览批注。想连着看几条时，打开批注列表，点其中一条回到原句。
+
+![页边批注与原文位置](images/nav.png)
+
+</details>
+
+## 看图和比较结果
+
+<details>
+<summary>只想看 Figure 1 里的 b 图</summary>
+
+在图表浏览里选中整图，再点「＋ 子图」框出 b 图。可以单独保存这部分和对应的图注。
+
+![在 OSCA 论文里浏览图表](images/atlas.png)
+
+![框选并收藏子图](images/subfigure.png)
+
+</details>
+
+<details>
+<summary>图在前一页，解释在下一页，怎样一起看？</summary>
+
+先固定图表，再翻到下一页。图注很长时，可以单独固定或折叠。
+
+![临时固定图表与图注](images/pinned.png)
+
+</details>
+
+<details>
+<summary>想把几篇论文的结果放在一起比较</summary>
+
+框选时把坐标轴和图例一起留住。第二处选区加入后就能并排对照，最多可以同时看四处。
+
+![调整快照范围](images/crop.png)
+
+![跨文献对照](images/direct.png)
+
+![同时查看四个区域](images/four.png)
+
+</details>
+
+<details>
+<summary>以后还要用这组图，怎样保留？</summary>
+
+单张图可以保存为快照。如果还想保留几张图的排列方式，点「收藏对照」。
+
+![已保存的区域快照](images/album.png)
+
+</details>
+
+## 读一组论文
+
+<details>
+<summary>开了十几篇，怎么让标题更好找？</summary>
+
+把标签栏放到左边，按主题给标签分组。暂时不看的组，点组名就能收起来。
+
+![垂直标签栏和分组](images/vertical.png)
+
+按 `Ctrl+P` 也可以直接搜索要切换的论文。
+
+![快速切换文献](images/quick.png)
+
+</details>
+
+<details>
+<summary>读完一个专题，换到另一个，之前打开的论文怎么办？</summary>
+
+每个专题可以保留自己的阅读窗口。打开「阅读队列」可以调整这组论文的先后顺序。
 
 ![专题工作空间](images/workspace.png)
 
-</details>
-
-<details>
-<summary>快速切换</summary>
-
-![快速切换](images/quick.png)
+![调整专题阅读顺序](images/queue.png)
 
 </details>
 
 <details>
-<summary>专题队列</summary>
+<summary>想看看几篇论文分别在哪里提到了同一个词</summary>
 
-![专题队列](images/queue.png)
+用「关键词串读」逐篇看命中的段落。需要更多上下文时，点「打开原文」。
 
-</details>
-
-
-## 定位原文
-
-<details>
-<summary>阅读历史</summary>
-
-![阅读历史](images/timeline.png)
+![跨论文浏览检索结果](images/serial.png)
 
 </details>
 
 <details>
-<summary>原文放大镜</summary>
+<summary>记得上次有疑问，忘了读到哪儿</summary>
 
-![原文放大镜](images/loupe.png)
+「阅读足迹」可以按时间回查。下次暂停时按 `Alt+N` 写一句备注，就能把具体问题和页码一起存下来。
 
-</details>
+![按时间找阅读记录](images/timeline.png)
 
-<details>
-<summary>正文和附件检索</summary>
-
-![正文和附件检索](images/unified.png)
+![留下断点和备注](images/stop.png)
 
 </details>
 
-<details>
-<summary>定义追踪</summary>
+## 论文出处
 
-![定义追踪](images/definitions.png)
+以下论文的局部页面、图表和公式按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 展示。为说明阅读操作，部分内容经过裁切、缩放或添加定位标记。论文版权归原作者。其他示例使用模拟材料。
 
-</details>
-
-<details>
-<summary>阅读断点</summary>
-
-![阅读断点](images/stop.png)
-
-</details>
-
-
-## 比较与回顾
-
-<details>
-<summary>图表浏览</summary>
-
-![图表浏览](images/atlas.png)
-
-</details>
-
-<details>
-<summary>临时固定图表和图注</summary>
-
-![临时固定图表和图注](images/pinned.png)
-
-</details>
-
-<details>
-<summary>快照框选</summary>
-
-![快照框选](images/crop.png)
-
-</details>
-
-<details>
-<summary>跨文献快照对照</summary>
-
-![跨文献快照对照](images/direct.png)
-
-</details>
-
-<details>
-<summary>多区域对照</summary>
-
-![多区域对照](images/four.png)
-
-</details>
-
-<details>
-<summary>快照收藏</summary>
-
-![快照收藏](images/album.png)
-
-</details>
-
-<details>
-<summary>科研提问模板</summary>
-
-![科研提问模板](images/ask.png)
-
-</details>
+- Futao Zhang 等，[OSCA: a tool for omic-data-based complex trait analysis](https://doi.org/10.1186/s13059-019-1718-z)，Genome Biology，2019。
+- Xiaotong Wang 等，[Multiancestry conditional and joint analysis applied to GWAS summary statistics](https://doi.org/10.1038/s41588-026-02799-1)，Nature Genetics，2026。
+- Yuxin Zou 等，[Fast and flexible joint fine-mapping of multiple traits via the Sum of Single Effects model](https://doi.org/10.1038/s41588-025-02486-7)，Nature Genetics，2026。
