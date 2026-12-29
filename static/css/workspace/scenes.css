@@ -1,0 +1,19 @@
+dialog.sc-window{width:min(500px,94vw);max-height:83dvh;padding:20px 22px;color:var(--text);background:var(--surface);border-radius:18px;border:1px solid var(--border);box-shadow:0 24px 84px #111a3030;overflow-y:auto}
+.sc-window::backdrop{background:#111b303b;backdrop-filter:blur(3px)}
+.sc-window header,.sc-new,.sc-rooms article{display:flex;align-items:center;gap:8px}
+.sc-window header{justify-content:space-between;margin:0 0 14px}
+.sc-window h2{font-size:18px;margin:0}
+.sc-window input{flex:1;min-width:0;height:36px}
+.sc-tip,.sc-error{display:block;color:var(--muted);font-size:12px;line-height:1.65;margin-top:8px}
+.sc-error{color:var(--accent)}
+.sc-rooms article{border-top:1px solid var(--border);padding-block:7px}
+.sc-window :is(button.sc-reopen,[data-sc-place]){display:grid;flex:1;gap:4px;min-width:0;text-align:left;justify-content:stretch;white-space:normal;width:100%;padding:9px;border-radius:10px;font-weight:500;color:var(--text)}
+.sc-window button:hover{background:var(--hover)}
+.sc-window button.primary:hover{background:var(--accent)}
+.sc-window small{color:var(--muted);font-weight:400}
+.sc-window button span{font-size:13px;overflow-wrap:anywhere;line-height:1.55}
+.sc-window button strong{font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+.sc-window .sc-reopen span{margin-top:2px}
+.sc-history{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+#modal .sc-action{gap:5px;flex:none}
+@media(max-width:1280px){.sc-action span{display:none}}

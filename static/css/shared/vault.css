@@ -1,0 +1,11 @@
+.vault-box .section{flex-wrap:wrap;gap:10px}
+.vault-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));background:var(--hover);padding:14px 18px;gap:14px;border-radius:12px;margin:14px 0 9px}
+.vault-stats small,.vault-hint,.vault-migrate p{color:var(--muted);font-size:13px}
+.vault-stats b{display:block;margin-top:6px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.vault-box .vault-alert{color:var(--red);overflow-wrap:anywhere}
+.vault-migrate p{line-height:1.75;margin:8px 0 14px}
+.vault-folder{overflow-wrap:anywhere;background:var(--hover);padding:12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+.vault-migrate h3{margin:24px 0 0;padding-top:18px;border-top:1px solid var(--border);font-size:16px}
+#vault-list{width:auto;flex:1;min-width:0;font-size:13px}
+#vault-msg{color:var(--accent);font-size:13px;line-height:1.65;margin:14px 0}
+[data-restore*="-transfer."]:focus{outline:2px solid var(--accent);outline-offset:2px}

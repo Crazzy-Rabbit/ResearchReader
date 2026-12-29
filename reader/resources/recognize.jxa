@@ -1,0 +1,17 @@
+ObjC.import('Foundation');
+ObjC.import('Vision');
+function run(args){
+  var data=$.NSData.dataWithContentsOfFile(args[0]);
+  var handler=$.VNImageRequestHandler.alloc.initWithDataOptions(data,$.NSDictionary.dictionary);
+  var request=$.VNRecognizeTextRequest.alloc.init;
+  request.recognitionLevel=0;
+  request.recognitionLanguages=$(['zh-Hans','en-US']);
+  var error=Ref();
+  if(!handler.performRequestsError($([request]),error))throw Error('Vision error');
+  var out=[],obs=request.results;
+  for(var i=0;i<obs.count;i++){
+    var candidates=obs.objectAtIndex(i).topCandidates(1);
+    if(candidates.count)out.push(ObjC.unwrap(candidates.firstObject.string));
+  }
+  return out.join('\n');
+}

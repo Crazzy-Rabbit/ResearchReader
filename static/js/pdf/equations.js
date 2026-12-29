@@ -1,0 +1,219 @@
+'use strict';
+// A temporary view into the current PDF. Never change the reader position just to preview it.
+const Equations=(()=>{
+  const bindings=new WeakMap();
+  const norm=s=>s.normalize('NFKC').replace(/\s+/g,'').toUpperCase();
+  function refs(text){
+    const rx=/(?:(?:\beq(?:uation)?s?\.?|\bformulas?|公式|式)\s*[:：]?\s*[(（]?\s*([A-Za-z]?\s*\d{1,3}(?:[.\-]\d{1,3}){0,2}[a-zA-Z]?)\s*[)）]?(?!\d)|[(（]\s*([A-Za-z]?\s*\d{1,3}(?:[.\-]\d{1,3}){0,2}[a-zA-Z]?)\s*[)）](?=[.,]?\s*(?:\n|$)))/gi;
+    const out=[];
+    let m;
+    while((m=rx.exec(text))){
+      const before=text.slice(Math.max(0,m.index-100),m.index).trimEnd().split('\n').at(-1);
+      if(m[2]&&(!/[=∼∝±∈≈≡]/.test(before)||/\b[a-z]{5,}\s+[a-z]{5,}\b/i.test(before)))continue;
+      const raw=m[0].trimEnd();
+      out.push({raw,eq:norm(m[1]||m[2]),start:m.index,end:m.index+raw.length});
+      if(!m[1])continue;
+      // Also bind the second and subsequent labels in 'Eqs. (2), (3) and (4)'.
+      const more=/\s*(?:(?:[,，、–—-]\s*)?(?:and|or|与|及|和)|[,，、–—-])\s*([(（]\s*([A-Za-z]?\s*\d{1,3}(?:[.\-]\d{1,3}){0,2}[a-zA-Z]?)\s*[)）])/iy;
+      more.lastIndex=rx.lastIndex;
+      let next;
+      while((next=more.exec(text))){
+        const end=more.lastIndex;
+        out.push({raw:next[1],eq:norm(next[2]),start:end-next[1].length,end});
+        rx.lastIndex=end;
+      }
+    }
+    return out;
+  }
+  function bind(pane,r,activeFile,jump){
+    const epoch=state.epoch;
+    let card,hover,clock,revision=0,current=null,pinned=false,peeking=0;
+    const post=(file,body,blob=false)=>api('equations/'+r.id,{...body,digest:file.digest,epoch},blob);
+    const q=(selector)=>$(selector,card);
+    const catalog=new Map();
+    function equations(file){
+      if(!catalog.has(file.digest))catalog.set(file.digest,post(file,{op:'list'}).catch(err=>{
+        catalog.delete(file.digest);throw err;
+      }));
+      return catalog.get(file.digest);
+    }
+    async function paint(file,item,host){
+      const blob=await post(file,{op:'image',rect:item.rect,page:item.page},true);
+      if(!host.isConnected)return;
+      const image=new Image(),url=URL.createObjectURL(blob);
+      image.alt=item.number?'原文公式 ('+item.number+')':'原文第 '+item.page+' 页选区';
+      try{
+        image.src=url;await image.decode();
+        if(host.isConnected)host.replaceChildren(image);
+      }finally{URL.revokeObjectURL(url);}
+    }
+    function preview(button){
+      clearTimeout(clock);hover?.remove();hover=null;
+      const id=++peeking,file=activeFile();
+      if(!button||!file||!button.xr?.eq)return;
+      clock=setTimeout(async()=>{
+        try{
+          const data=await equations(file);
+          if(id!==peeking||!button.isConnected||file!==activeFile())return;
+          const item=data.items.find(x=>norm(x.number)===button.xr.eq);
+          if(!item)return;
+          const tip=hover=document.createElement('div');
+          tip.className='eq-peek';tip.setAttribute('role','tooltip');
+          tip.innerHTML=`<small>公式 (${esc(item.number)})　·　第 ${item.page} 页　·　点击查看</small><div></div>`;
+          tip.hidden=true;pane.append(tip);
+          await paint(file,item,$('div',tip));
+          if(!tip.isConnected||id!==peeking)return;
+          tip.hidden=false;
+          const host=pane.getBoundingClientRect(),b=button.getBoundingClientRect();
+          const y=b.top-host.top-tip.offsetHeight-8;
+          tip.style.left=Math.max(6,Math.min(host.width-tip.offsetWidth-6,b.left-host.left-14))+'px';
+          tip.style.top=Math.max(5,Math.min(host.height-tip.offsetHeight-5,y<8?b.bottom-host.top+8:y))+'px';
+        }catch{if(id===peeking)hover?.remove();}
+      },350);
+    }
+    function dismiss(){
+      ++revision;if(card)resize.unobserve(card);card?.remove();card=null;current=null;pinned=false;
+    }
+    function place(x,y){
+      if(!card)return;
+      card.style.left=Math.max(4,Math.min(pane.clientWidth-card.offsetWidth-5,x))+'px';
+      card.style.top=Math.max(4,Math.min(pane.clientHeight-card.offsetHeight-5,y))+'px';
+    }
+    const resize=new ResizeObserver(()=>{if(card)place(card.offsetLeft,card.offsetTop);});
+    resize.observe(pane);
+    function outside(e){
+      if(card&&!pinned&&!card.contains(e.target)&&!e.target.closest('.mark-popup'))dismiss();
+    }
+    function cancel(e){
+      if(card&&(!pinned||card.contains(document.activeElement))){e.preventDefault();dismiss();}
+    }
+    pane.addEventListener('pointerdown',outside,true);
+    modal.addEventListener('cancel',cancel);
+    function setPin(value){
+      pinned=value;
+      card.classList.toggle('eq-pinned',pinned);
+      const button=q('[data-eq-pin]');
+      button.setAttribute('aria-pressed',String(pinned));
+      button.innerHTML=icon('pin')+(pinned?'已固定':'固定');
+      button.title=pinned?'取消固定':'固定在阅读器上方，可拖动标题栏';
+      place(card.offsetLeft,card.offsetTop);
+    }
+    function build(){
+      if(card)return;
+      card=document.createElement('section');card.className='eq-card';
+      card.setAttribute('role','region');card.setAttribute('aria-label','公式与符号');
+      card.innerHTML=`<div class="eq-top"><strong></strong>
+        <button class="plain" data-eq-pin></button><button class="plain" data-eq-close aria-label="关闭公式预览">${icon('close')}</button></div>
+        <form class="eq-query"><input type="search" aria-label="输入公式编号或符号" placeholder="公式编号或符号，如 3、β" maxlength="40">
+        <button type="submit" class="plain">查找</button><button type="button" class="plain" data-eq-track>追踪定义</button><button type="button" class="plain" data-eq-all>全部公式</button></form>
+        <div class="eq-status" role="status"></div><div class="eq-results"></div>
+        <div class="eq-bottom"><button class="plain" data-eq-go></button>
+        <button class="plain" data-eq-prev aria-label="上一条">${icon('left')}</button>
+        <span></span><button class="plain" data-eq-next aria-label="下一条">${icon('right')}</button></div>`;
+      pane.append(card);
+      q('[data-eq-close]').onclick=dismiss;
+      q('[data-eq-all]').onclick=()=>open();
+      q('[data-eq-track]').onclick=()=>Lens.lookup(pane,q('input').value.trim());
+      q('.eq-query').onsubmit=e=>{
+        e.preventDefault();
+        const raw=q('input').value.trim();
+        const m=raw.match(/^(?:eq(?:uation)?\.?|formula|公式|式)?\s*[(（]?\s*([A-Za-z]?\s*\d{1,3}(?:[.\-]\d{1,3}){0,2}[a-zA-Z]?)\s*[)）]?$/i);
+        open(m?{eq:norm(m[1])}:{symbol:raw});
+      };
+      q('[data-eq-pin]').onclick=()=>setPin(!pinned);
+      q('[data-eq-go]').onclick=()=>{
+        if(!current)return;
+        jump({page:current.page,digest:current.digest,rect:current.rect},true);
+        if(!pinned)dismiss();
+      };
+      const bar=q('.eq-top');
+      let offset;
+      bar.onpointerdown=e=>{
+        if(e.target.closest('button')||e.button!==0)return;
+        bar.setPointerCapture(e.pointerId);offset=[e.clientX-card.offsetLeft,e.clientY-card.offsetTop];
+      };
+      bar.onpointermove=e=>{if(offset)place(e.clientX-offset[0],e.clientY-offset[1]);};
+      bar.onlostpointercapture=()=>offset=null;
+      resize.observe(card);
+      place(pane.clientWidth-card.offsetWidth-14,58);
+    }
+    async function open(options={}){
+      const file=activeFile();
+      if(!file||!pane.isConnected)return;
+      const {eq,symbol,crop}=options;
+      preview(null);build();
+      current=null;
+      setPin(!!crop);
+      const token=++revision;
+      q('strong').textContent='公式与符号';
+      q('input').value=eq||symbol||'';
+      q('.eq-status').textContent='正在读取本机 PDF…';
+      q('.eq-results').replaceChildren();
+      q('.eq-bottom').hidden=true;q('[data-eq-pin]').disabled=true;
+      let items;
+      try{
+        if(crop)items=[{page:crop.page,rect:crop.rects[0]}];
+        else if(symbol)items=(await post(file,{op:'symbol',symbol})).items;
+        else{
+          items=(await equations(file)).items;
+          if(eq)items=items.filter(x=>norm(x.number)===eq);
+        }
+      }catch(err){if(token===revision)q('.eq-status').textContent=err.message;return;}
+      if(token!==revision)return;
+      if(!items.length){
+        const status=q('.eq-status');
+        status.textContent=symbol?'未发现完全匹配的符号，可尝试更换字符或省略下标。':'未识别到对应公式。可在 PDF 中框选原式，点「固定公式」。';
+        if(options.native){
+          const link=document.createElement('button');
+          link.type='button';link.className='plain';link.textContent='按 PDF 内嵌链接定位';
+          link.onclick=()=>{dismiss();options.native();};status.append(link);
+        }
+        return;
+      }
+      const likely=items.filter(x=>x.likely).length;
+      q('.eq-status').textContent=symbol?(likely?'按原文措辞匹配定义候选，请结合上下文核对。':'未匹配到定义措辞，按原文顺序展示相关段落。'):'';
+      const prev=q('[data-eq-prev]'),next=q('[data-eq-next]');
+      let n=0,display=0;
+      async function show(index){
+        n=index;
+        const seq=++display,item=items[n];
+        current={...item,digest:file.digest};
+        q('strong').textContent=(symbol?(item.likely?(n?'定义候选':'首处定义候选'):'相关段落'):crop?'框选原式':'公式 ('+item.number+')')+' · 第 '+item.page+' 页';
+        q('[data-eq-pin]').disabled=false;
+        q('.eq-bottom').hidden=false;
+        q('.eq-bottom span').textContent=(n+1)+' / '+items.length;
+        q('[data-eq-go]').textContent='查看原文';
+        next.disabled=n>=items.length-1;prev.disabled=n===0;
+        const results=q('.eq-results');
+        results.replaceChildren();
+        if(symbol){
+          const p=document.createElement('p');
+          const parts=item.text.split(symbol.normalize('NFKC'));
+          parts.forEach((part,i)=>{
+            if(i){const mark=document.createElement('mark');mark.textContent=symbol;p.append(mark);}
+            p.append(part);
+          });
+          results.append(p);
+        }else{
+          const region=document.createElement('div');
+          region.textContent='载入原式…';results.append(region);
+          try{await paint(file,item,region);}
+          catch(err){if(token===revision&&seq===display)region.textContent=err.message;}
+        }
+        if(token===revision&&seq===display){results.scrollTop=0;place(card.offsetLeft,card.offsetTop);}
+      }
+      prev.onclick=()=>{if(n>0)show(n-1);};next.onclick=()=>{if(n+1<items.length)show(n+1);};
+      show(0);
+    }
+    bindings.set(pane,{open});
+    return {preview,open,close(){
+      dismiss();preview(null);resize.disconnect();catalog.clear();bindings.delete(pane);
+      pane.removeEventListener('pointerdown',outside,true);modal.removeEventListener('cancel',cancel);
+    }};
+  }
+  function open(pane,options){
+    const target=pane||$('.reader.selected-pane',modal)||$('.reader',modal);
+    bindings.get(target)?.open(options);
+  }
+  return {open,bind,refs};
+})();

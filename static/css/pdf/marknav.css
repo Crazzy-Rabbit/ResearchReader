@@ -1,0 +1,18 @@
+/* Use the existing gutter between the paper and its scrollbar. The page ruler stays draggable. */
+.mn-column{position:relative;flex:0 0 0;min-width:0;align-self:stretch;z-index:7;pointer-events:none}
+.mn-column[hidden],.reader:has(.pdf-search:not([hidden])) .mn-column,
+.pdf-body:has([data-ink]) .mn-column{display:none}
+.mn-menu{position:absolute;top:4px;right:8px;display:grid;place-items:center;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:6px;width:18px;height:19px;pointer-events:auto}
+.mn-menu:hover,.mn-active .mn-menu,.mn-menu:focus-within{color:var(--accent);background:var(--soft);border-color:var(--accent)}
+.mn-menu select.mn-filter{position:absolute;inset:0;padding:0;margin:0;opacity:0;width:100%;height:100%;min-width:0;cursor:pointer;font-size:13px}
+.mn-track{position:absolute;top:24px;bottom:6px;right:9px;width:14px}
+#modal .mn-track>[data-mn-hit]{position:absolute;right:0;display:flex;align-items:stretch;gap:0;pointer-events:auto;transform:translateY(-50%);min-width:0;width:14px;height:14px;min-height:0;padding:4px 1px;background:none;border:none;box-shadow:none}
+.mn-track>[data-mn-hit] i{flex:1;box-shadow:0 0 0 .6px var(--surface)}
+.mn-track>[data-mn-hit] i:first-child{border-radius:4px 0 0 4px}
+.mn-track>[data-mn-hit] i:last-child{border-top-right-radius:4px;border-bottom-right-radius:4px}
+#modal .mn-track>[data-mn-hit]:is([aria-current],:hover,:focus-visible){padding:3px 0;outline:1px solid var(--accent);outline-offset:-1px}
+.mn-preview{position:absolute;right:14px;background:var(--surface);color:var(--text);box-shadow:0 8px 28px #10204026;border:1px solid var(--border);border-radius:11px;padding:5px;max-height:min(100%,310px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto}
+#modal .mn-preview [data-mn-jump]{display:flex;flex-direction:column;align-items:stretch;text-align:left;font-size:13px;gap:4px;width:100%;line-height:1.55;padding:8px 10px;white-space:normal;overflow-wrap:anywhere}
+.mn-preview button b{font-size:11px;color:var(--accent);border-left:4px solid var(--marker);padding-left:6px}
+.mn-preview button em,.mn-preview button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.mn-preview button em{font-style:normal;color:var(--muted);white-space:pre-wrap}

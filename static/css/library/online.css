@@ -1,0 +1,63 @@
+.web-count{margin-left:auto;padding:1px 7px;background:var(--soft);color:var(--accent);font-size:11px;border-radius:8px;font-variant-numeric:tabular-nums}
+.discover-panel{padding:20px 22px 18px}
+.query-line,.id-form{display:grid;grid-template-columns:128px minmax(0,1fr) auto;gap:10px;align-items:stretch}
+.id-form{grid-template-columns:minmax(0,1fr) auto;margin-top:10px}
+.id-form input[name=ident],.id-form button{font-size:13px;padding:6px 12px}
+.query-line button{padding:8px 19px}
+.query-line input[type=search]{background:var(--well)}
+.suggestions,.watch-tools,.web-pager,.follow-line,.pub-tools,.result-actions,.trail-tabs,.net-hint{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.suggestions{margin-top:13px;gap:6px}
+.suggestions button,.trail-tabs button:not(.plain){font-size:12px;border:0;background:var(--well);font-weight:450;padding:5px 10px;color:var(--muted)}
+.suggestions button:hover,.trail-tabs button.sel:not(.plain){background:var(--soft);color:var(--accent)}
+.net-hint{justify-content:center;margin:28px 0;font-size:13px;color:var(--muted)}
+.web-item{padding:20px 24px;margin-bottom:13px;overflow-wrap:anywhere}
+.web-summary{color:var(--muted);margin:17px 1px 12px;font-size:13px}
+.web-pager{justify-content:center}
+.pub-journal,.feed-label{color:var(--accent);font-size:12px;letter-spacing:.02em;font-weight:600}
+.feed-label{margin:0 0 9px}
+.biblio h3{font-size:17px;letter-spacing:0;line-height:1.43;font-weight:620;margin:5px 0;color:var(--text)}
+.authors{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:6px 0;font-size:13px;color:var(--muted)}
+.authors:hover{display:block}
+.pub-ids,.pub-ids a{font-size:12px;color:var(--muted);text-decoration:none}
+.pub-ids a:hover{color:var(--accent);text-decoration:underline}
+.biblio summary,.net-config summary{color:var(--accent);font-weight:500;font-size:13px}
+.biblio .abstract{line-height:1.72;font-size:14px;padding:13px 16px;border-radius:9px;background:var(--well);color:var(--text)}
+.result-actions{gap:9px;margin-top:11px}
+.result-actions button,.watch-tools button{font-size:12.5px;padding:5px 10px}
+.result-actions .known,.result-actions [data-public=add]{color:var(--accent);background:var(--soft);border-color:transparent}
+.result-actions .known:hover,.result-actions [data-public=add]:hover{background:var(--active)}
+#web-output .section{margin:22px 0 0}
+#web-output h2{overflow-wrap:anywhere}
+#watch-list{margin-top:17px}
+.follow-line{border-top:1px solid var(--border);padding-block:8px}
+.follow-line [data-feed]{font-weight:550;color:var(--text);white-space:normal;text-align:left;overflow-wrap:anywhere}
+.follow-line small{margin:0 0 0 auto;max-width:50%}
+.watch-tools{margin-top:18px}
+.watch-tools select{width:auto;max-width:45%;padding:6px 12px;font-size:13px}
+.watch-tools label,.pub-tools label,.net-config label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+.watch-tools input[type=checkbox],.pub-tools input[type=checkbox],.net-config input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);margin:0}
+.watch-tools #refresh-feed,.pub-tools label{margin-left:auto}
+.net-config{padding:16px 0;border-top:1px solid var(--border)}
+.net-config label{color:var(--text);font-weight:600;font-size:14px}
+.net-config small{font-size:13px;line-height:1.75}
+#net-progress{margin:8px 0;font-size:13px}
+.match-issues button{white-space:normal;display:block;margin:5px 0;border:0;text-align:left;color:var(--accent)}
+.web-path{margin:15px 0 8px}
+#publication{border:1px solid var(--border);border-radius:12px;padding:12px 15px;margin-top:17px;background:var(--well)}
+#publication .pub-tools{min-height:27px}
+#publication .pub-tools button{font-size:13px;color:var(--accent);padding-block:2px}
+#publication .biblio{margin-top:10px}
+#publication .biblio .abstract{background:var(--surface)}
+#publication .biblio h3{font-size:14px}
+#publication .proposal{background:var(--surface);padding:14px;border-radius:10px;margin-top:10px}
+.proposal button{margin-top:12px}
+.trail-tabs{margin:12px 0}
+#force-trail{margin-left:auto}
+#trail-out .web-item{padding:16px;box-shadow:none}
+#trail-out h3{font-size:15px}
+@media(max-width:720px){
+ #discovery{grid-column:1/-1;display:flex}
+ .query-line{grid-template-columns:1fr auto}
+ .query-line input{grid-column:1/-1;grid-row:1}
+ .web-item,.discover-panel{padding:14px}
+}

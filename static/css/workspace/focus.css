@@ -1,0 +1,51 @@
+/* Named viewports and saved comparisons */
+.fx-tabs,.fx-save,.fx-list article,.fx-open,.fx-ask>div{display:flex;align-items:center;gap:8px}
+.fx-tabs{margin:12px 0}
+.fx-tabs button,.fx-list article>button,.fx-ask button{font-size:13px}
+.fx-tabs button{background:transparent;box-shadow:none;border-color:transparent;color:var(--muted)}
+.fx-tabs button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:600}
+.fx-tabs label{margin-left:auto;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.fx-tabs input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent)}
+.fx-save{background:var(--well);padding:13px;border-radius:13px;margin:12px 0;align-items:end}
+.fx-save>div{flex:1;min-width:0}
+.fx-save small{display:block;margin-bottom:5px}
+.fx-save button{height:39px}
+.fx-list{overflow:auto;max-height:45vh;overscroll-behavior:contain;margin-top:8px}
+.fx-list article{padding:6px 0;border-bottom:1px solid var(--border);gap:2px}
+.fx-list article>button{padding:6px;color:var(--muted)}
+.fx-list .fx-open{flex:1;text-align:left;justify-content:flex-start;gap:12px;min-width:0;white-space:normal}
+.fx-open>span+span{display:grid;min-width:0;overflow-wrap:anywhere;line-height:1.55}
+.fx-open b{color:var(--text);font-size:14px}
+.fx-open small:last-child,.fx-tab-card small,.fx-tab-card strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fx-art{display:grid;gap:3px;flex:none;width:96px;height:75px;border-radius:6px;overflow:hidden;background:var(--border)}
+.fx-art:is([data-art=columns],[data-art=three],[data-art=four]){grid-template-columns:1fr 1fr}
+.fx-art[data-art=three] i:first-child{grid-row:1/3}
+.fx-art i{position:relative;min-height:0;min-width:0;background:var(--well)}
+.fx-art canvas,.fx-tab-card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.fx-art[data-art=one] canvas{object-fit:cover;object-position:top left}
+.fx-tab-card,.fx-ask,.fx-hits{background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 10px 38px #15284924;border-radius:14px;font-size:13px;line-height:1.55}
+.fx-tab-card{position:fixed;z-index:80;width:232px;pointer-events:none;padding:12px;display:grid;gap:6px;overflow-wrap:anywhere}
+.fx-tab-card div{height:min(232px,34vh);position:relative;background:var(--well);border-radius:6px}
+.fx-tab-card small,.fx-ask small,.fx-check{color:var(--muted);font-size:12px}
+.fx-check{display:block;margin:12px 4px}
+.st-card [data-mark-topic]{font-size:12px;max-width:92px;padding:4px 5px;background:var(--well);border:0;color:var(--accent)}
+.st-card footer>div{flex-wrap:wrap}
+/* A narrow, non-scrolling hit map in each independent PDF pane. */
+.pdf-body{position:relative}
+.fx-track{position:absolute;z-index:12;top:6px;bottom:6px;right:9px;width:12px;pointer-events:none}
+.fx-track[hidden]{display:none}
+#modal .fx-track>button{pointer-events:auto;position:absolute;left:0;width:12px;min-width:0;min-height:0;height:12px;padding:0;transform:translateY(-50%);border:0;background:transparent;box-shadow:none}
+.fx-track>button:after{content:"";display:block;width:9px;height:4px;background:#d89c2d;border-radius:5px;box-shadow:0 0 0 1px #ffffffb3}
+.fx-track>button:is([aria-current],:hover,:focus):after{background:var(--accent);height:7px;width:12px}
+.fx-hits{pointer-events:auto;position:absolute;right:12px;width:min(320px,82cqw);max-height:min(100%,280px);overflow:auto;overscroll-behavior:contain;padding:5px;border-radius:10px}
+#modal .fx-hits button{display:grid;white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.55;gap:4px;font-size:13px;width:100%;padding:8px}
+.fx-hits button b{font-size:11px;color:var(--accent)}
+.fx-hits mark{background:#ffe498;color:#473400;border-radius:2px}
+#confirm p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}
+.fx-ask{position:fixed;inset:auto 22px 24px auto;bottom:24px;right:22px;width:min(360px,92vw);padding:16px;display:grid;gap:10px;z-index:100;max-height:80vh;overflow:auto}
+.fx-ask>div{justify-content:space-between}
+.fx-ask strong{font-size:15px}
+.fx-ask textarea{resize:vertical;max-height:28vh;font-size:14px;line-height:1.6;min-height:78px;width:100%;padding:10px}
+.fx-ask section{white-space:pre-wrap;overflow-wrap:anywhere;max-height:36vh;overflow:auto;overscroll-behavior:contain;user-select:text;font-size:14px;line-height:1.7}
+.fx-ask section:empty{display:none}
+@media(max-width:650px){.fx-art{width:60px;height:60px}.fx-tabs button{padding:5px}.fx-open{gap:4px}}

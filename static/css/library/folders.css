@@ -1,0 +1,16 @@
+.ds-dialog.lk-dialog{width:min(540px,94vw);max-height:88dvh;overflow:auto}
+.ds-dialog .ds-body{display:grid;gap:14px}
+.ds-dialog p{margin:0;line-height:1.75;color:var(--muted)}
+.ds-dialog form{display:grid;gap:10px}
+.ds-dialog .ds-row,.ds-dialog .ds-check,.ds-dialog .ds-roots>div,.ds-dialog #ds-preview div{display:flex;align-items:center;gap:10px}
+.ds-dialog .ds-row input,.ds-dialog .ds-roots span,.ds-dialog #ds-preview span{min-width:0;flex:1;overflow-wrap:anywhere}
+.ds-dialog .ds-row button,.ds-dialog .ds-roots button{flex:none}
+.ds-dialog .ds-check{margin-top:7px;font-size:14px}
+.ds-dialog .ds-check input{width:auto;margin:0;accent-color:#3866c3}
+.ds-dialog .ds-roots>div,.ds-dialog #ds-preview div{padding:7px 0;border-bottom:1px solid #8589982e}
+.ds-dialog small{display:block;color:var(--muted);font-size:12px;line-height:1.65}
+.ds-dialog #ds-preview,.ds-dialog .ds-roots:not(:empty){padding:12px 16px;background:#748bb913;border-radius:12px;max-height:24vh;overflow:auto}
+.ds-dialog .ds-roots:empty{display:none}
+.ds-dialog[aria-busy]{cursor:progress}
+.ds-dialog footer{margin-top:5px}
+.ds-dialog [role=alert]{color:#c55a46}

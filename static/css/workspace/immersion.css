@@ -1,0 +1,19 @@
+.reading-options .ro-tones{gap:5px}
+.reading-options .ro-tones button{padding-inline:3px;white-space:nowrap;min-width:0}
+.ro-tones [data-tone=warm]{background:#fffaf3;color:#453729}
+.desk .pdf-body [data-tone=warm]{background:#ece9e4}
+.desk .pdf-body [data-tone=warm] .sheet canvas{filter:sepia(.12) brightness(.996)}
+#modal.desk .pdf-body .sheet{filter:brightness(var(--im-paper,1));overflow:clip}
+#modal.desk :is(#desk-editor,.pair-notes){filter:brightness(var(--im-notes,1))}
+#modal.desk .pdf-body .sheet .im-guide{position:absolute;pointer-events:none;z-index:3;box-sizing:border-box}
+.im-line{border-bottom:1.5px solid #637de59e;background:#84a5ef29}
+.im-para{box-shadow:0 0 0 10000px #6a789145;outline:1px solid #6d82de42;border-radius:4px}
+[data-tone=night] .im-para{box-shadow:0 0 0 10000px #0007}
+.im-settings{padding-bottom:15px;border-bottom:1px solid var(--border);margin-bottom:13px}
+.im-settings small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.reading-options .im-settings .ro-seg button{padding:5px 3px;font-size:12px;white-space:nowrap}
+.reading-options:has(.im-settings){max-height:min(88dvh,700px);overflow:auto;scrollbar-width:thin}
+@media(hover:hover) and (min-width:900px){
+ #modal.desk.focus-paper>header:not(:hover,:focus-within)>button:not([data-focus-paper],#close){opacity:0}
+ #modal.desk.focus-paper>header>button:focus-visible{opacity:1}
+}

@@ -1,0 +1,50 @@
+.fo-rail{display:flex;align-items:center;gap:3px;min-width:min-content;flex:0 1 auto;isolation:isolate}
+.fo-rail .ln-group{position:sticky;left:0;z-index:2;min-height:25px;transition:background .14s,box-shadow .14s;box-shadow:0 0 0 3px var(--surface)}
+.fo-rail .ln-group:before{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);transition:transform .14s}
+.fo-rail .ln-group[aria-expanded=true]:before{transform:rotate(45deg) translateY(-1px)}
+.fo-rail .paper-tab{flex:1 1 158px}
+#modal.desk .paper-tabs .fo-rail .paper-tab{min-width:110px}
+.fo-rail .ln-group{cursor:pointer}
+.fo-rail .ln-group:active{filter:brightness(.91)}
+.fo-rail .paper-tab.active{color:var(--accent);background:var(--surface)}
+.fo-rail .paper-tab.active button[role=tab]{color:var(--accent);font-weight:650}
+.fo-rail .ln-group[aria-expanded=true]~.paper-tab{animation:fo-in .14s ease-out}
+@keyframes fo-in{from{opacity:.4;transform:translateX(-4px)}}
+@media(prefers-reduced-motion:reduce){.fo-rail .ln-group[aria-expanded=true]~.paper-tab{animation:none}}
+.fo-panel[open]{max-height:90vh;overflow:auto}
+.fo-row,.fo-panel footer{display:flex;align-items:center;gap:7px;margin-block:10px}
+.fo-panel footer{justify-content:flex-end}
+.fo-row>b,.fo-row>small:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.fo-panel p,.fo-panel summary,.fo-current{font-size:13px;color:var(--muted);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.fo-current{max-height:16vh;overflow:auto;color:var(--text)}
+.fo-panel summary{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fo-panel select{width:auto;max-width:38%}
+.fo-stack{display:flex;flex-direction:column;gap:7px;margin:12px 0;max-height:49vh;overflow:auto;overscroll-behavior:contain}
+.fo-stack article,.fo-stack>button{background:var(--well);border-radius:11px;padding:11px 13px;flex:none}
+.fo-stack article .fo-row{margin:2px 0}
+.fo-stack>button{display:block;text-align:left;white-space:normal;overflow-wrap:anywhere;box-shadow:none;font-size:12px;line-height:1.55}
+.fo-stack>button b{display:block;font-size:14px;margin-block:3px}
+.fo-stack>button.on{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.fo-panel.fo-wide[open]{width:min(990px,95vw)}
+.fo-pairs{display:grid;grid-template-columns:minmax(160px,31%) minmax(0,1fr);gap:13px}
+.fo-pairs .fo-stack,.fo-preview{height:55vh;max-height:55vh;overflow:auto;margin:0;overscroll-behavior:contain}
+.fo-preview{background:var(--well);border-radius:10px;border:1px solid var(--border)}
+.fo-preview div{position:relative}
+.fo-preview img{display:block;width:100%}
+.fo-preview i{position:absolute;background:#f6c13945;outline:2px solid #efae1e;border-radius:3px}
+.fo-float,.fo-return{position:fixed;z-index:90;background:var(--surface);border:1px solid var(--border);color:var(--text);box-shadow:0 10px 32px #142d5426,0 2px 6px #13284310}
+.fo-return{bottom:22px;left:30px;color:var(--accent)}
+.fo-float{display:flex;flex-direction:column;resize:both;border-radius:15px;overflow:hidden;width:min(392px,85vw);height:304px;min-width:260px;min-height:178px;max-width:88vw;max-height:72vh;padding:0 15px}
+.fo-float .fo-row{margin:7px 0}
+.fo-float .fo-row:first-child{cursor:grab;user-select:none;touch-action:none;color:var(--accent);font-size:13px}
+.fo-float button{padding:4px 8px;background:var(--well);font-size:12px;box-shadow:none;border:0}
+.fo-float button:hover{background:var(--soft);color:var(--accent)}
+.fo-float small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px}
+.fo-float section{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;margin-top:9px;font:16px/1.62 Georgia,"Microsoft YaHei",serif;white-space:pre-wrap;user-select:text;overflow-wrap:anywhere}
+.fo-float.mini{height:auto;min-height:0;width:max-content;min-width:210px;resize:none}
+.fo-trim{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.fo-panel .fo-trim input{display:block;width:100%}
+.fo-panel input[type=checkbox]{width:auto;vertical-align:middle;accent-color:var(--accent)}
+.sk-mode .sk-foot{gap:6px}
+.sk-mode .sk-foot button{padding:6px 8px}
+@media(max-width:1150px){.sk-mode .sk-foot kbd{display:none}}

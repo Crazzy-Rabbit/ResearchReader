@@ -1,0 +1,70 @@
+/* Reserve space outside the PDF; the text and selection layers stay unobstructed. */
+#modal.desk .reader .controls [data-ts=margins][aria-pressed=true],
+.desk .mb-tools [data-ms-toggle][aria-pressed=true]{color:var(--accent);background:var(--soft)}
+.desk .mb-tools [data-ms-toggle]{padding:5px;color:var(--muted)}
+.desk .mb-tools [data-ms-toggle] .ico{width:16px;height:16px}
+.desk .mb-tools:has([data-ms-toggle]) select{max-width:23%}
+.desk .ink-layer .ms-linked{outline:1.5px solid var(--marker);outline-offset:1px}
+.desk .ms-rail{
+  display:flex;flex-direction:column;min-height:0;min-width:0;
+  flex:0 0 clamp(190px,28%,275px);border-left:1px solid var(--border);
+  background:var(--well);color:var(--text);font-size:13px;line-height:1.6;
+}
+.desk .ms-rail[hidden],.desk .ms-rail [hidden]{display:none!important}
+.desk .ms-rail.ms-bottom{flex-basis:min(39%,230px);border:0;border-top:1px solid var(--border)}
+.ms-head,.ms-row,.ms-draft>div{display:flex;align-items:center;gap:4px}
+.ms-head{
+  color:var(--muted);font-size:12px;border-bottom:1px solid var(--border);
+  padding:5px 7px 5px 11px;min-height:34px;flex:none;white-space:nowrap;
+}
+.ms-head strong{color:var(--text);font-weight:560;overflow:hidden;text-overflow:ellipsis}
+.desk .ms-rail button{
+  padding:4px 6px;font-size:12px;font-weight:450;border:none;box-shadow:none;
+  flex:none;min-width:0;line-height:1.35;gap:4px;border-radius:6px
+}
+.desk .ms-rail button.plain{background:none;color:var(--muted)}
+.desk .ms-rail button.plain:hover,.desk .ms-rail [aria-pressed=true].plain,
+.desk .ms-rail [data-ms-drafts].plain{background:var(--soft);color:var(--accent)}
+.desk .ms-rail .ico{width:14px;height:14px}
+.ms-head strong,.ms-row .ms-at{margin-right:auto}
+.ms-list{
+  position:relative;flex:1;overflow:auto;min-height:0;
+  scrollbar-width:thin;overscroll-behavior:contain;overflow-anchor:none
+}
+.ms-card{
+  position:absolute;inset-inline:9px 7px;border:1px solid var(--border);background:var(--surface);
+  padding:4px 6px 6px;border-radius:9px;overflow-wrap:anywhere;min-width:0;
+  box-shadow:0 1px 3px #18315e05
+}
+.ms-card:before{
+  position:absolute;content:"";height:14px;top:9px;left:-2px;
+  width:4px;border-radius:4px;background:var(--marker)
+}
+.ms-card:is(.ms-active,:focus-within){border-color:color-mix(in srgb,var(--marker) 60%,var(--muted))}
+.desk .ms-rail .ms-row button{font-size:11.5px;padding:3px 4px;white-space:nowrap}
+.desk .ms-rail [data-ms-edit].plain{color:var(--accent)}
+.desk .ms-card blockquote,.desk .ms-card .ms-text{
+  display:-webkit-box;-webkit-box-orient:vertical;text-align:left;line-height:1.55;
+  font-size:13px;font-weight:420;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;
+  max-width:100%;-webkit-line-clamp:3;border:none;color:var(--text);margin:0;
+  padding:2px 4px;background:none;
+}
+.desk .ms-rail .ms-card .ms-text:hover{background:var(--hover);color:var(--text)}
+.desk .ms-rail .ms-card blockquote{
+  color:var(--muted);font-size:12px;-webkit-line-clamp:2;
+  border-bottom:1px solid var(--border);padding:4px;margin-bottom:5px
+}
+.desk .ms-card.ms-active .ms-text{display:block;max-height:min(245px,28vh);overflow:auto;scrollbar-width:thin}
+.desk .ms-crowded .ms-card:not(.ms-active) .ms-text{-webkit-line-clamp:1}
+.ms-draft{display:grid;gap:5px;padding:2px}
+.desk .ms-rail .ms-draft textarea{
+  width:100%;min-height:64px;max-height:155px;padding:6px 7px;resize:none;font-size:13px;field-sizing:fixed;
+  line-height:1.6;color:var(--text);background:var(--well);border:1px solid var(--border);
+  border-radius:7px;overflow-wrap:anywhere
+}
+.ms-draft small{color:var(--muted);font-size:11.5px;line-height:1.4;white-space:normal}
+.ms-draft small:empty{display:none}
+.ms-draft>div{justify-content:flex-end}
+.desk .ms-draft button.primary{padding-inline:10px}
+.ms-empty{padding:12px;color:var(--muted);font-size:12px;line-height:1.8;margin:0}
+@container (max-width:330px){.ms-head{padding:4px}.ms-head strong{font-size:11px}}

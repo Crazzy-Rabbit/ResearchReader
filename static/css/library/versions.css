@@ -1,0 +1,42 @@
+/* Local source checks and edition transfer */
+.v-inspect{padding:18px 22px;min-width:0}
+.v-filters,.v-bottom,.v-choice,.v-marks article>div:first-child{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.v-filters{gap:5px}
+.v-filters button{font-size:13px;color:var(--muted);padding:8px 11px;border:0}
+.v-filters button[aria-pressed=true],.v-marks [aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.v-filters span{font-variant-numeric:tabular-nums;font-size:12px}
+.v-summary,.v-foot,.v-titles{color:var(--muted);font-size:12px}
+.v-summary{margin:14px 2px}
+.v-foot{border-top:1px solid var(--border);padding-top:14px}
+.v-issues article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:17px 0;border-top:1px solid var(--border)}
+.v-issues .title-link{display:block;white-space:normal;text-align:left;overflow-wrap:anywhere;line-height:1.6}
+.v-issues b{color:var(--accent);font-size:12px;margin-right:10px}
+.v-issues article>button{padding:7px 12px;font-size:13px;justify-self:start}
+.v-path{overflow-wrap:anywhere;font-size:12px;line-height:1.6;color:var(--muted);font-family:"Cascadia Mono",Consolas,monospace;margin-top:5px;user-select:all}
+.v-choice select{min-width:120px;flex:1}
+.v-titles{margin:13px 0;overflow-wrap:anywhere}
+.v-result{color:var(--muted);padding:15px 0;border-block:1px solid var(--border);font-size:13px}
+.v-review{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px}
+.v-marks,.v-page{height:min(47vh,480px);overflow:auto;overscroll-behavior:contain}
+.v-marks article{padding:12px 14px 14px 0}
+.v-marks article:first-child{padding-top:0}
+.v-marks article+article{border-top:1px solid var(--border)}
+.v-marks article>div:first-child,.v-bottom{justify-content:space-between}
+.v-marks label{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.v-marks label:has(input:disabled){opacity:.65;cursor:default}
+.v-marks input[type=checkbox]{height:15px;width:15px;accent-color:var(--accent);margin:0}
+.v-marks .plain{padding:5px 8px;font-size:12px}
+.v-marks small{white-space:pre-wrap}
+.v-quote{margin-top:5px;white-space:pre-wrap;line-height:1.6;color:var(--text);overflow-wrap:anywhere}
+.v-page{background:var(--bg);border:1px solid var(--border);border-radius:10px;text-align:center}
+.v-raster{position:relative}
+.v-raster img{display:block;width:100%;height:auto}
+.v-raster i{position:absolute;pointer-events:none;background:#ffe158b8;mix-blend-mode:multiply}
+.v-bottom{margin-top:15px}
+.v-bottom small,.v-marks article>div:first-child small{margin:0}
+@media(max-width:760px){
+ .v-review,.v-issues article{grid-template-columns:minmax(0,1fr)}
+ .v-marks,.v-page{height:26vh}
+ .v-inspect{padding:14px}
+ .v-filters button{font-size:12px;padding:6px 8px}
+}

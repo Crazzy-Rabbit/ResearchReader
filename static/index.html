@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>科研文献管理</title>
+<link rel="icon" href="/static/icons/journal.svg">
+<link rel="stylesheet" href="/static/offline/quill/quill.core.css">
+<link rel="stylesheet" href="/static/offline/katex/katex.min.css">
+<script defer src="/static/offline/katex/katex.min.js"></script>
+<script defer src="/static/offline/quill/quill.js"></script>
+<link rel="stylesheet" href="/static/css/shared/style.css">
+<link rel="stylesheet" href="/static/css/library/stats.css">
+<script defer src="/static/js/library/stats.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/desk.css">
+<script defer src="/static/js/workspace/desk.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/annotate.css">
+<link rel="stylesheet" href="/static/css/library/online.css">
+<link rel="stylesheet" href="/static/css/shared/refine.css">
+<script defer src="/static/js/pdf/annotate.js"></script>
+<script defer src="/static/js/library/online.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/reader.css">
+<link rel="stylesheet" href="/static/css/knowledge/methods.css">
+<link rel="stylesheet" href="/static/css/library/publications.css">
+<link rel="stylesheet" href="/static/css/pdf/research.css">
+<script defer src="/static/js/pdf/reader.js"></script>
+<script defer src="/static/js/knowledge/methods.js"></script>
+<script defer src="/static/js/library/publications.js"></script>
+<script defer src="/static/js/pdf/research.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/collections.css">
+<link rel="stylesheet" href="/static/css/pdf/figures.css">
+<link rel="stylesheet" href="/static/css/workspace/workspace.css">
+<script defer src="/static/js/knowledge/collections.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/crossref.css">
+<script defer src="/static/js/pdf/crossref.js"></script>
+<script defer src="/static/js/pdf/figures.js"></script>
+<script defer src="/static/js/knowledge/writing.js"></script>
+<script defer src="/static/js/workspace/workspace.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/history.css">
+<link rel="stylesheet" href="/static/css/knowledge/manuscript.css">
+<link rel="stylesheet" href="/static/css/knowledge/connections.css">
+<link rel="stylesheet" href="/static/css/shared/comfort.css">
+<script defer src="/static/js/workspace/history.js"></script>
+<script defer src="/static/js/knowledge/manuscript.js"></script>
+<script defer src="/static/js/knowledge/connections.js"></script>
+<script defer src="/static/js/shared/comfort.js"></script>
+<script defer src="/static/js/pdf/recognition.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/matrix.css">
+<script defer src="/static/js/knowledge/matrix.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/word_refs.css">
+<script defer src="/static/js/knowledge/word_refs.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/reporting.css">
+<script defer src="/static/js/knowledge/reporting.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/tracing.css">
+<script defer src="/static/js/pdf/tracing.js"></script>
+<link rel="stylesheet" href="/static/css/shared/vault.css">
+<script defer src="/static/js/shared/vault.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/markbook.css">
+<script defer src="/static/js/workspace/markbook.js"></script>
+<link rel="stylesheet" href="/static/css/library/shelves.css">
+<script defer src="/static/js/library/browse.js"></script>
+<script defer src="/static/js/library/shelves.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/reading.css">
+<script defer src="/static/js/workspace/reading.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/findtext.css">
+<script defer src="/static/js/pdf/findtext.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/columns.css">
+<script defer src="/static/js/pdf/columns.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/atlas.css">
+<script defer src="/static/js/pdf/atlas.js"></script>
+<link rel="stylesheet" href="/static/css/library/versions.css">
+<script defer src="/static/js/library/versions.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/study.css">
+<script defer src="/static/js/knowledge/study.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/float.css">
+<script defer src="/static/js/pdf/float.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/lexicon.css">
+<script defer src="/static/js/knowledge/lexicon.js"></script>
+<link rel="stylesheet" href="/static/css/library/organizer.css">
+<script defer src="/static/js/library/organizer.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/insight.css">
+<script defer src="/static/js/knowledge/insight.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/depth.css">
+<script defer src="/static/js/knowledge/depth.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/simlab.css">
+<script defer src="/static/js/knowledge/simlab.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/topics.css">
+<script defer src="/static/js/knowledge/topics.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/zone.css">
+<script defer src="/static/js/workspace/zone.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/progress.css">
+<script defer src="/static/js/workspace/progress.js"></script>
+<link rel="stylesheet" href="/static/css/library/inbox.css">
+<script defer src="/static/js/library/inbox.js"></script>
+<link rel="stylesheet" href="/static/css/library/browse.css">
+<link rel="stylesheet" href="/static/css/workspace/scenes.css">
+<script defer src="/static/js/workspace/scenes.js"></script>
+<link rel="stylesheet" href="/static/css/shared/polish.css">
+<link rel="stylesheet" href="/static/css/library/folders.css">
+<script defer src="/static/js/shared/polish.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/equations.css">
+<script defer src="/static/js/pdf/equations.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/pairpoints.css">
+<script defer src="/static/js/workspace/pairpoints.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/versiondiff.css">
+<script defer src="/static/js/pdf/versiondiff.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/passages.css">
+<script defer src="/static/js/pdf/passages.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/toolstrip.css">
+<script defer src="/static/js/pdf/toolstrip.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/margins.css">
+<script defer src="/static/js/pdf/margins.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/chaptertour.css">
+<script defer src="/static/js/pdf/chaptertour.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/thumbstrip.css">
+<script defer src="/static/js/pdf/thumbstrip.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/temporary.css">
+<script defer src="/static/js/workspace/temporary.js"></script>
+<link rel="stylesheet" href="/static/css/library/filebridge.css">
+<script defer src="/static/js/library/filebridge.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/trail.css">
+<script defer src="/static/js/workspace/trail.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/immersion.css">
+<script defer src="/static/js/workspace/immersion.js"></script>
+<link rel="stylesheet" href="/static/css/knowledge/atelier.css">
+<script defer src="/static/js/knowledge/atelier.js"></script>
+<link rel="stylesheet" href="/static/css/library/skim.css">
+<script defer src="/static/js/library/skim.js"></script>
+<link rel="stylesheet" href="/static/css/library/linkdesk.css">
+<script defer src="/static/js/workspace/tempstack.js"></script>
+<script defer src="/static/js/library/linkdesk.js"></script>
+<script defer src="/static/js/pdf/consult.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/readingplus.css">
+<script defer src="/static/js/pdf/readingplus.js"></script>
+<script defer src="/static/js/pdf/relocate.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/lens.css">
+<script defer src="/static/js/workspace/tabgroups.js"></script>
+<script defer src="/static/js/pdf/lens.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/folio.css">
+<script defer src="/static/js/workspace/folio.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/studio.css">
+<script defer src="/static/js/workspace/studio.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/panes.css">
+<script defer src="/static/js/workspace/panes.js"></script>
+<script defer src="/static/js/workspace/switcher.js"></script>
+<link rel="stylesheet" href="/static/css/workspace/focus.css">
+<script defer src="/static/js/workspace/focus.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/multifind.css">
+<link rel="stylesheet" href="/static/css/library/triage.css">
+<link rel="stylesheet" href="/static/css/workspace/topicmap.css">
+<link rel="stylesheet" href="/static/css/workspace/studyview.css">
+<script defer src="/static/js/pdf/multifind.js"></script>
+<script defer src="/static/js/library/triage.js"></script>
+<script defer src="/static/js/workspace/topicmap.js"></script>
+<script defer src="/static/js/workspace/studyview.js"></script>
+<script defer src="/static/js/workspace/compare_spots.js"></script>
+<link rel="stylesheet" href="/static/css/pdf/marknav.css">
+<link rel="stylesheet" href="/static/css/workspace/topicqueue.css">
+<link rel="stylesheet" href="/static/css/pdf/scopefind.css">
+<script defer src="/static/js/pdf/marknav.js"></script>
+<script defer src="/static/js/workspace/topicqueue.js"></script>
+<script defer src="/static/js/pdf/scopefind.js"></script>
+<script defer src="/static/js/workspace/clipshelf.js"></script>
+<script defer src="/static/js/shared/main.js"></script>
+<script defer src="/static/js/library/folders.js"></script>
+</head>
+<body>
+<aside id="reading-rail" aria-label="文献导航">
+  <div class="brand"><img width="35" height="35" src="/static/icons/journal.svg" alt="">科研文献管理</div>
+  <div class="rail-scroll">
+  <div class="at-section at-first">文献与阅读</div>
+  <nav id="nav" aria-label="常用"></nav>
+  <div id="draft-nav"></div>
+  <details id="catalog-group">
+    <summary>文献分类</summary>
+    <nav id="class-tools"></nav>
+    <div class="smart-block"><div id="smart-items"></div><button class="plain" id="smart-new">＋ 新建动态集合</button></div>
+      <div class="catalog">
+    <div class="catalog-tabs"><button data-mode-catalog="topic">研究方向</button><button data-mode-catalog="pub">pub 文件夹</button></div>
+    <div id="folders"></div>
+    <button id="theses" data-folder-key="学位论文"><span>学位论文</span><small></small></button>
+    </div>
+  </details>
+  <details id="projects"><summary>科研项目</summary><nav id="project-list"></nav></details>
+  <button id="at-separate" class="at-section" aria-expanded="true" aria-controls="reading-group notebooks overview lab">积累与工具<svg class="ico" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.6" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg></button>
+  <details id="reading-group"><summary>阅读积累</summary><nav id="reading-tools"></nav></details>
+  <details id="notebooks"><summary>方法与知识</summary><nav id="knowledge-tools"></nav></details>
+  <nav id="overview" aria-label="组会与统计"></nav>
+  <details id="lab"><summary>更多工具</summary><nav id="research-tools"></nav><nav id="discovery"></nav></details>
+  </div><div class="side-bottom">
+    <nav id="tools"><button id="trash">回收站</button><button id="zone-settings" popovertarget="zone-options">设置</button></nav>
+  </div>
+</aside>
+<div id="at-resize" role="separator" aria-label="调整导航宽度" aria-orientation="vertical" tabindex="0" title="拖动调整侧栏，双击恢复默认"></div>
+<div id="zone-options" popover="auto" role="group" aria-label="阅读设置">
+  <div class="theme" role="group" aria-label="外观"></div>
+  <button id="rp-health">文献库健康检查</button><button id="rp-keys">阅读手势与快捷键</button>
+  <button id="zone-colors">批注颜色与含义</button><button id="zone-font">笔记字体与行距</button>
+  <button id="zone-folders">导入与同步文件夹</button>
+  <button id="zone-net" data-net-settings>联网设置</button>
+</div>
+<main>
+  <div id="topbar"></div>
+  <div id="warning" hidden></div>
+  <div id="heading"></div>
+  <div id="page"><p class="empty">正在打开本地文献库…</p></div>
+</main>
+<dialog id="modal"></dialog>
+<dialog id="zoom-image"></dialog>
+<dialog id="confirm"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

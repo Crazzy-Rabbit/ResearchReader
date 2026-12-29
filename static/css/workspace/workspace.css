@@ -1,0 +1,114 @@
+/* Reading tabs */
+#modal.desk>header{padding:6px 10px 6px 12px;background:var(--well);gap:8px;flex:none;flex-wrap:nowrap}
+.desk header .plain{white-space:nowrap;font-size:12px;padding:6px}
+.desk header #close{width:auto;background:transparent;border-radius:8px;gap:6px;font-size:12px;color:var(--muted);padding-inline:9px}
+.desk header #close:hover,.desk header .plain:hover{background:var(--active);color:var(--accent)}
+.tabline,.paper-tabs,.paper-tab{display:flex;align-items:center;min-width:0;gap:4px}
+.tabline{flex:1}
+.paper-tabs{overflow:auto;scrollbar-width:thin;scrollbar-color:var(--input) transparent}
+.paper-tab{flex:0 1 223px;min-width:132px;border-radius:9px;border:1px solid transparent;color:var(--muted);gap:0;max-width:245px}
+.paper-tab.active{border-color:var(--border);background:var(--surface);box-shadow:0 1px 3px #11254909;color:var(--accent)}
+.paper-tab:not(.active):hover{background:var(--rail)}
+.paper-tab button,.tab-add{box-shadow:none;background:none;border:0;color:inherit;font-size:13px;gap:7px}
+.paper-tab [role=tab]{justify-content:start;padding:7px 3px 7px 10px;min-width:0;flex:1}
+.paper-tab [role=tab]:hover,.paper-tab [role=tab]:focus{background:none}
+.paper-tab [role=tab] b{font-size:11px;flex:none;font-variant-numeric:tabular-nums}
+.paper-tab [role=tab] span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.paper-tab .tab-close{width:21px;height:21px;flex:none;border-radius:6px;margin-right:5px;padding:3px;color:var(--muted)}
+.tab-close .ico{width:13px;height:13px}
+.tab-add{padding:5px;color:var(--muted);margin-right:3px;flex:none}
+.tab-add:hover,.tab-close:hover{color:var(--accent);background:var(--active)}
+#heading .actions #reading-resume{display:flex;overflow:hidden;border:1px solid var(--input);border-radius:10px;background:var(--surface)}
+#heading #reading-resume button{border:none;box-shadow:none;font-size:13px;padding:9px 11px;border-radius:0}
+#heading #reading-resume .resume-last span{color:var(--accent);font-size:12px}
+#heading #reading-resume .resume-more{padding:8px;border-left:1px solid var(--border)}
+.reader-picker{width:min(620px,92vw)}
+.tab-options{height:min(475px,57vh);overflow:auto;margin-top:14px}
+.tab-options h3{margin:16px 10px 5px;font-size:12px;color:var(--muted)}
+.tab-options button{width:100%;gap:16px;box-shadow:none;white-space:normal;text-align:left;justify-content:flex-start;line-height:1.5;border:none}
+.tab-options b{color:var(--accent);font-size:12px}
+.tab-options span{flex:1;overflow-wrap:anywhere}
+.tab-options .ico{color:var(--muted);width:15px}
+/* Rich notes */
+.writing{position:relative;min-width:0;border:1px solid var(--border);background:var(--surface);border-radius:11px;font-weight:400;color:var(--text);cursor:text;margin:0;container-type:inline-size}
+.field:has(.writing){gap:8px}
+.writing:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--soft);z-index:3}
+.writing .ql-container,.writing .ql-editor{font-family:inherit;font-size:14px;line-height:1.76;margin:0;border:0;min-width:0;height:auto}
+.writing .ql-editor{min-height:clamp(95px,12vh,146px);padding:12px 14px;overflow-wrap:anywhere;overflow:visible;cursor:text;color:var(--text)}
+.writing .ql-editor.ql-blank:before{font-style:normal;color:var(--faint);left:14px;right:12px;white-space:normal}
+.writing .ql-editor :is(ol,ul){padding-left:0}
+.writing .ql-editor li{padding-left:1.6em}
+.writing .ql-editor .ql-formula{display:inline-block;cursor:pointer;max-width:100%;vertical-align:middle;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;border-radius:5px;padding:0 3px}
+.writing .ql-formula:hover{background:var(--soft)}
+.writing .ql-editor :is(.katex,.katex *){font-weight:revert}
+#entry .writing .ql-editor :is(sub,sup),.writing .ql-editor :is(sub,sup){font-size:75%}
+.writing-bar{display:none;position:absolute;right:0;top:-35px;gap:1px;align-items:center;z-index:8;border:1px solid var(--input);padding:2px 3px;border-radius:9px;background:var(--surface);box-shadow:0 4px 15px #22377312;white-space:nowrap}
+.writing:focus-within .writing-bar,.writing:has(.writing-bar:hover) .writing-bar{display:flex}
+.writing-bar button{border:0;font:14px/1 "Segoe UI",sans-serif;width:27px;height:25px;padding:0;color:var(--muted);border-radius:6px;box-shadow:none;background:none}
+.writing-bar button:hover,.writing-bar .lit{color:var(--accent);background:var(--soft)}
+.writing-bar [data-format=formula]{font-size:16px;color:var(--accent)}
+.writing-bar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.7}
+.writing-bar i{font-family:Georgia,serif;font-size:15px}
+@container(max-width:390px){.writing-bar{top:auto;bottom:-34px}}
+.paper-extra .writing .ql-editor{min-height:80px}
+#desk-editor .writing .ql-editor{min-height:103px}
+#desk-editor .writing-bar{top:-34px;bottom:auto}
+#desk-editor .paste-help{font-size:12px}
+.writing .ql-editor p,.writing .ql-editor li{margin:0;white-space:pre-wrap}
+.pair-notes .writing{margin:0 0 12px}
+.pair-notes .writing .ql-editor{max-height:27vh;min-height:12vh;overflow:auto;white-space:pre-wrap}
+.pair-notes .writing-bar{top:-35px;bottom:auto}
+.pair-notes .writing div{margin:0}
+.formatted{display:block;white-space:normal;color:var(--text);overflow-wrap:anywhere}
+.read-line{display:block;white-space:pre-wrap}
+.read-math{display:inline-block;max-width:100%;overflow:auto;vertical-align:middle;padding:2px 4px}
+.math-entry{width:min(570px,94vw)}
+.math-entry textarea{font-family:Consolas,"Microsoft YaHei",monospace;min-height:78px}
+.math-samples{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0 14px}
+.math-samples button{font-size:13px}
+.math-preview{display:grid;min-height:108px;align-items:center;text-align:center;border-radius:12px;overflow:auto;background:var(--well);color:var(--text);padding-inline:13px}
+.math-entry .section{margin-bottom:0}
+.math-entry small{color:var(--muted)}
+.clip-actions{display:flex;gap:9px;flex-wrap:wrap}
+.clip-actions button{font-size:12px}
+#lab{flex:none;border-top:1px solid var(--input);padding:9px 0 1px;margin-top:10px}
+#lab>summary{font-weight:600;color:var(--muted);font-size:13px;padding:5px 12px;cursor:pointer}
+#lab nav button{font-size:13px;padding:8px 12px;border-radius:10px;gap:11px}
+#lab nav .ico{color:#188e9b;width:17px}
+#lab button.active{background:var(--surface);color:var(--accent)}
+#lab nav button:last-child .ico{color:#9673d3}
+#lab+#discovery{padding-top:6px;margin-top:5px}
+@media(max-width:1050px){
+ .desk header .plain:is([data-focus-paper],[data-fullscreen],[data-supp-compare]),.desk header #close{font-size:0;gap:0}
+ .desk header .plain .ico{width:17px;height:17px}
+}
+@media(max-height:800px){
+ #entry .writing .ql-editor{min-height:83px;padding-block:8px}
+ #entry .field:has(.writing){gap:6px}
+}
+@media(max-width:730px){
+ #modal.desk>header{gap:2px;padding-inline:4px}
+ .paper-tab{min-width:112px}
+ #entry .paste-help{display:none}
+}
+
+
+.writing .ql-editor:focus-visible{outline:none}
+.writing .ql-editor{font-weight:400}
+.writing .ql-editor strong{font-weight:700}
+.writing:focus-within .writing-bar{box-shadow:0 3px 12px #2b347416}
+.writing-bar [data-format=clean]{font-size:13px}
+.paper-tab{flex:0 0 clamp(145px,16vw,219px)}
+#lab>summary{display:flex;align-items:center;justify-content:space-between;padding-left:12px;list-style:none}
+#lab>summary::after{content:'';width:6px;height:6px;border-bottom:1px solid currentColor;border-right:1px solid currentColor;transform:rotate(-45deg);margin-right:4px}
+#lab[open]>summary::after{transform:rotate(45deg)}
+#desk-editor .writing:focus-within{z-index:1}
+#desk-editor .form-bottom{z-index:4}
+.thumbnail [data-jump-file].shot-source{padding:3px;cursor:pointer;overflow:hidden}
+.thumbnail .shot-source + .shot-preview{position:absolute;right:5px;bottom:5px;border-radius:6px;padding:4px;background:var(--surface);border:1px solid var(--input)}
+.thumbnail .shot-preview .ico{width:14px;height:14px}
+.thumbnail:has(.shot-source){padding-bottom:0}
+.thumbnail .shot-tile{position:relative;display:inline-block}
+@container(max-width:370px){#desk-editor .writing-bar{top:auto;bottom:-34px}}
+@media(max-width:760px){.paper-tab{flex-basis:140px}}
+

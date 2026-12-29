@@ -1,0 +1,150 @@
+@media(min-width:721px){
+  aside{padding:17px 14px 14px;scrollbar-width:thin}
+  aside>.nav-label,.catalog-head{display:none}
+  #nav{margin-top:15px}
+  aside nav{gap:2px}
+  aside nav button{padding:8px 11px}
+  .side-bottom{padding-top:8px}
+  #folders button,#theses{padding-block:6px}
+  .catalog{min-height:185px;margin-top:10px}
+}
+#projects{border-top:1px solid var(--border);padding:10px 0 0; flex:none}
+#projects summary{padding:0 10px 6px;font-size:13px;font-weight:600}
+#project-list{max-height:220px;overflow:auto;scrollbar-width:thin}
+#project-list button{font-size:12.5px;white-space:normal;overflow-wrap:anywhere;text-align:left;padding:5px 9px;justify-content:space-between;gap:4px}
+#project-list small{margin:0}
+#project-list .plain{color:var(--accent)}
+#tools{grid-template-columns:auto auto}
+#tools button{font-size:12px;padding:8px 5px;gap:5px}
+.star,.star-icon{font-size:21px;line-height:1;width:20px}
+.star.gold{color:#c38e27}
+.inline-desk{font-weight:600;color:var(--accent);padding:0 4px 0 0}
+.project-options,.paste-tip{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted)}
+.paste-tip{margin-bottom:-10px}
+.project-options label{display:flex;align-items:center;cursor:pointer}
+.project-options input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent)}
+.extras .state-select{width:auto;padding:5px 8px;font-size:13px}
+.editor .field>label{display:grid;gap:7px}
+.shots:empty{display:none}
+.thumbnail{display:inline-block;position:relative;margin:3px 7px 2px 0;vertical-align:top}
+.thumbnail [data-zoom]{padding:3px;cursor:zoom-in;overflow:hidden}
+.thumbnail img{height:78px;max-width:160px;object-fit:contain;border-radius:5px}
+.thumbnail [data-drop],#zoom-image button{position:absolute;top:-4px;right:-4px;padding:0;border-radius:50%;width:22px;height:22px}
+#zoom-image{background:none;border:none;width:fit-content;padding:12px;max-height:98vh;max-width:99vw;cursor:zoom-out}
+#zoom-image img{display:block;max-width:94vw;max-height:92vh}
+#zoom-image button{top:5px;right:5px;width:32px;height:32px;font-size:20px}
+#zoom-image::backdrop{background:#101618bf}
+#modal.desk{width:98vw;height:96vh;max-height:96vh;max-width:98vw;padding:0;overflow:hidden;border-radius:14px}
+.desk[open]{display:flex;flex-direction:column}
+.desk header{margin:0;border-bottom:1px solid var(--border);padding:7px 17px;gap:15px}
+.desk header h2{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:auto;color:var(--text)}
+.desk header #close{order:3}
+.workspace{display:grid;grid-template-columns:minmax(0,min(var(--portion),100% - 340px)) 8px minmax(0,1fr);flex:1;min-height:0;grid-template-rows:100%}
+.reader{display:flex;flex-direction:column;min-width:0;min-height:0}
+.controls{display:flex;align-items:center;gap:5px;padding:7px 11px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.controls button,.controls select,.controls #folio{padding:3px 7px;font-size:13px;height:30px;width:auto;border-radius:7px}
+.controls #folio{width:46px;text-align:center}
+.controls #total,.controls a{font-size:12px;color:var(--muted);white-space:nowrap}
+.controls a{margin-left:auto;color:var(--accent);text-decoration:none}
+.controls select{max-width:125px;margin-right:5px}
+#paper-view{flex:1;position:relative;background:var(--border);padding:10px 0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;overflow-anchor:none}
+.sheet{background:#fff;margin:0 auto 12px;position:relative;box-shadow:0 2px 6px #0002;color:#263535}
+.sheet canvas{display:block;width:100%;height:100%}
+#splitter{cursor:col-resize;touch-action:none;background:var(--side);display:grid;place-items:center}
+#splitter:after{content:'';background:var(--faint);height:36px;width:3px;border-radius:3px}
+#splitter:hover{background:var(--active)}
+#desk-editor{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:15px clamp(14px,1.7vw,30px) 0}
+.desk .paste-tip{align-items:center;justify-content:space-between;margin:0;gap:6px}
+.desk .state-select{width:auto;font-size:13px;padding:3px 9px;color:var(--accent);border-color:var(--active);background:var(--soft)}
+#candidates{max-height:52vh;overflow:auto;margin:12px 0}
+#candidates label{display:flex;gap:12px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--border);cursor:pointer}
+#candidates label:hover{background:var(--hover)}
+#candidates input[type=checkbox]{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+#candidates label:has(:disabled){opacity:.55}
+@media(min-width:721px) and (max-height:800px){
+ aside{padding-block:9px}
+ #nav{margin-top:6px}
+ aside nav button{padding-block:5px}
+ #project-list button{padding-block:3px}
+ .catalog{min-height:140px;padding-top:6px;margin-top:5px}
+ #projects{padding-top:6px}
+}
+.desk .form-grid,.desk .first{grid-template-columns:1fr;gap:15px}
+.desk .first{gap:6px}
+.desk .first .field span{display:none}
+.desk .first :is(input,textarea){padding:0;border:0;background:transparent;min-height:unset;field-sizing:content;width:100%;box-shadow:none}
+.desk .first textarea{font-size:16px;font-weight:600}
+.desk .first input{font-size:13px;color:var(--muted)}
+.desk textarea:not([name=title]){min-height:105px;line-height:1.75}
+.desk .form-bottom{position:sticky;z-index:2;bottom:0;background:var(--surface);padding:12px 0;gap:5px}
+.desk .form-bottom .primary{font-size:13px;padding:7px 12px}
+.desk .extras{gap:10px;margin-top:12px}
+.desk .radios{flex-wrap:wrap}
+.desk .radios span{font-size:12px;padding-inline:8px}
+@media(max-width:720px){
+  #projects{grid-column:1/-1}
+  .workspace{grid-template-columns:100%;grid-template-rows:45% 0 55%}
+  #splitter{visibility:hidden}
+}
+
+/* PDF.js text selection styles, Mozilla, Apache 2.0. See pdfjs/LICENSE */
+.textLayer{
+  --csstools-color-scheme--light:initial;
+  color-scheme:only light;
+
+  position:absolute;
+  text-align:initial;
+  inset:0;
+  overflow:clip;
+  opacity:1;
+  line-height:1;
+  -webkit-text-size-adjust:none;
+     -moz-text-size-adjust:none;
+          text-size-adjust:none;
+  forced-color-adjust:none;
+  transform-origin:0 0;
+  caret-color:CanvasText;
+  z-index:0;
+}
+
+.textLayer.highlighting{
+    touch-action:none;
+  }
+
+.textLayer :is(span,br){
+    color:transparent;
+    position:absolute;
+    white-space:pre;
+    cursor:text;
+    transform-origin:0% 0%;
+  }
+
+.textLayer{
+  --min-font-size:1;
+  --text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv:calc(1 / var(--min-font-size));
+}
+
+.textLayer  > :not(.markedContent),.textLayer .markedContent span:not(.markedContent){
+    z-index:1;
+
+    --font-height:0;
+    font-size:calc(var(--text-scale-factor) * var(--font-height));
+
+    --scale-x:1;
+    --rotate:0deg;
+    transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+.textLayer .markedContent{
+    display:contents;
+  }
+
+.textLayer span[role="img"]{
+    -webkit-user-select:none;
+       -moz-user-select:none;
+            user-select:none;
+    cursor:default;
+  }
+
+.textLayer ::selection {background:#4c92d358;}

@@ -1,0 +1,52 @@
+name: Desktop release checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: Windows-x64
+          - runner: macos-15
+            target: macOS-AppleSilicon
+          - runner: macos-15-intel
+            target: macOS-Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the offline archive from locked dependencies
+        run: |
+          python -m pip install pillow==13.0.0
+          python packaging/fetch.py ${{ matrix.target }}
+          python packaging/build.py ${{ matrix.target }}
+      - name: Test on macOS using the bundled Python
+        if: runner.os == 'macOS'
+        run: |
+          ditto -xk dist/*.zip unpacked
+          cd unpacked/ResearchReader.app/Contents
+          plutil -lint Info.plist
+          test -x MacOS/ResearchReader
+          sh -n MacOS/ResearchReader
+          cd Resources/app
+          ../python/bin/python3.12 -E -s -B -m unittest discover -s "$GITHUB_WORKSPACE/tests" -v
+          ../python/bin/python3.12 -E -s -B -c 'import runpy; runpy.run_path("launch.pyw")'
+      - name: Test on Windows using the bundled Python
+        if: runner.os == 'Windows'
+        run: |
+          Expand-Archive -Path dist/*.zip -DestinationPath unpacked
+          Set-Location unpacked/ResearchReader/app
+          & ..\python\python.exe -E -s -B -X utf8 -m unittest discover -s "$env:GITHUB_WORKSPACE\tests" -v
+          if($LASTEXITCODE){exit $LASTEXITCODE}
+          & ..\python\python.exe -E -s -B -X utf8 -c 'import runpy; runpy.run_path("launch.pyw")'

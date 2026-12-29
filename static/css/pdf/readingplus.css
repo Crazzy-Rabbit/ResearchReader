@@ -1,0 +1,54 @@
+#zone-options{max-height:85dvh;overflow-y:auto}
+.reader .pair-title .rp-return{margin-left:auto;flex:none;color:var(--accent);min-height:0;height:20px;padding:0 8px;font-size:12px}
+.reader [data-part=paper-view].rp-pan,.reader .rp-pan *{cursor:grab!important;user-select:none!important}
+.reader .rp-pan:active *{cursor:grabbing!important}
+.vd-choices:has([data-rp-pick]){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto auto}
+.rp-dialog[open]{display:flex;flex-direction:column;gap:12px;max-height:92dvh}
+.rp-dialog.rp-wide{width:min(750px,94vw)}
+.rp-dialog.rp-move{width:min(1160px,96vw)}
+.rp-dialog header,.rp-dialog p{margin:0}
+.rp-dialog footer{justify-content:flex-end;margin-top:2px}
+.rp-dialog footer small{margin-right:auto}
+.rp-dialog [role=alert]:empty{display:none}
+.rp-dialog [role=status],.rp-dialog small,.rp-row small{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.rp-dialog button,.rp-row button,.rp-dialog input,.rp-dialog select{font-size:13px;min-width:0}
+.rp-dialog progress{accent-color:var(--accent);width:100%;height:9px}
+.rp-dialog label{display:flex;align-items:center;gap:8px;min-width:0}
+.rp-dialog input[type=checkbox]{appearance:auto;width:16px;height:16px;accent-color:var(--accent)}
+.rp-dialog input:not([type=checkbox]),.rp-dialog select,.rp-row input[type=search]{padding:8px 10px;background:var(--well);color:var(--text);border:1px solid var(--border);border-radius:8px;min-width:0}
+.rp-row,.rp-actions{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.rp-row input{flex:1}.rp-row input[type=search]{max-width:225px}
+.rp-actions{justify-content:flex-end}
+.rp-range label,.rp-editions label{display:grid;gap:5px;flex:1;color:var(--muted);font-size:12px}
+.rp-editions{display:grid;align-items:end;gap:10px;grid-template-columns:1fr auto 1fr auto}
+.rp-editions select{width:100%}
+.rp-filters{flex-wrap:wrap;justify-content:flex-start;gap:5px}
+.rp-filters button,.rp-marks button,.rp-list article button.plain{border:1px solid transparent;box-shadow:none;background:transparent;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.rp-filters button{padding:6px 9px;color:var(--muted)}
+.rp-filters [aria-pressed=true],.rp-marks [aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-color:color-mix(in srgb,var(--accent) 20%,transparent)}
+.rp-list,.rp-back,.rp-marks,.rp-paper,.rp-sheets>div{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.rp-list{max-height:58dvh;line-height:1.55}
+.rp-list article{padding:13px 4px;display:grid;gap:5px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.rp-list small,.rp-list summary{display:block;font-size:12px;color:var(--muted)}
+.rp-list summary{cursor:pointer}
+.rp-list article p{color:var(--muted);font-size:13px;line-height:1.7;margin:3px 0}
+.rp-list strong{color:var(--text);font-weight:500}
+.rp-list mark{background:#ffe5a3;color:#563a0a;border-radius:4px}
+.rp-list article button.plain{justify-content:start;padding:2px;color:var(--accent)}
+.rp-keymap{display:grid;gap:6px}
+.rp-keymap label{justify-content:space-between;padding-block:4px;border-bottom:1px solid var(--border)}
+.rp-keymap select{width:105px}
+.rp-review:not([hidden]){display:grid;grid-template-columns:25% minmax(0,1fr);height:min(63dvh,690px);min-height:250px;gap:16px;border-top:1px solid var(--border);padding-top:12px}
+.rp-marks button{display:grid;width:100%;gap:5px;padding:10px;font-size:13px;line-height:1.5}
+.rp-marks button:hover,.rp-list article button.plain:hover{background:var(--hover)}
+.rp-paper{display:flex;flex-direction:column;gap:10px}
+.rp-sheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:1;min-height:160px}
+.rp-sheets>div{background:var(--well);border:1px solid var(--border);border-radius:8px}
+.rp-paper .rp-row b{white-space:nowrap}.rp-paper .rp-row select{flex:1}.rp-sheets+div small{max-height:76px;overflow:auto}
+.rp-tick{font-weight:600;cursor:pointer;color:var(--accent)}
+@media(max-width:780px){
+ .rp-review:not([hidden]){grid-template-columns:1fr;grid-template-rows:100px 1fr}
+ .rp-editions,.vd-choices:has([data-rp-pick]){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .rp-editions [data-preview],.vd-choices [data-rp-pick]{grid-column:1/-1}
+ .rp-dialog[open]{padding:14px}
+}

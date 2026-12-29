@@ -1,0 +1,36 @@
+.reader{
+  --mf-0:#ecab1e;--mf-1:#43a4f4;--mf-2:#2cc598;
+  --mf-3:#bd87fa;--mf-4:#ff7d94;--mf-5:#b3ca29;
+}
+[data-mf-color="0"]{--mf-ink:var(--mf-0)}
+[data-mf-color="1"]{--mf-ink:var(--mf-1)}
+[data-mf-color="2"]{--mf-ink:var(--mf-2)}
+[data-mf-color="3"]{--mf-ink:var(--mf-3)}
+[data-mf-color="4"]{--mf-ink:var(--mf-4)}
+[data-mf-color="5"]{--mf-ink:var(--mf-5)}
+.pdf-search{flex-wrap:wrap}
+.pdf-search [data-mf-add]{font-size:17px;padding:0;width:28px;height:28px;flex:none;color:var(--accent);line-height:1}
+.pdf-search [role=status]{white-space:nowrap}
+.pdf-search .mf-row:not([hidden]),.mf-terms,.mf-chip{display:flex;align-items:center;gap:5px;min-width:0}
+.mf-row{flex:0 0 100%;padding-top:2px}
+.mf-row[hidden]{display:none}
+.mf-terms{flex:1;overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.mf-chip{gap:0;border:1px solid transparent;border-radius:8px;background:color-mix(in srgb,var(--mf-ink) 14%,var(--surface));flex:none}
+.mf-chip.mf-current{border-color:var(--mf-ink)}
+.pdf-search .mf-row button{font-size:12px;padding:3px 5px;line-height:1.5;color:var(--text);background:none;border:none;box-shadow:none}
+.pdf-search .mf-row button:hover{color:var(--accent);background:var(--soft)}
+.pdf-search .mf-row [data-mf-next]{display:flex;align-items:center;gap:6px;padding-left:8px}
+.pdf-search .mf-row [data-mf-next]::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mf-ink)}
+.pdf-search .mf-row [data-mf-next] span{max-width:min(16ch,34cqw);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pdf-search .mf-row [data-mf-remove],.pdf-search .mf-row [data-mf-clear]{color:var(--muted)}
+.mf-count{font-weight:500;font-variant-numeric:tabular-nums}
+.pdf-hit[data-mf-color]{background:color-mix(in srgb,var(--mf-ink) 48%,transparent);outline-color:color-mix(in srgb,var(--mf-ink) 65%,transparent)}
+.pdf-hit.current-hit[data-mf-color]{background:color-mix(in srgb,var(--mf-ink) 72%,transparent);outline:2px solid var(--mf-ink);z-index:1}
+[data-tone=night] .pdf-paint{mix-blend-mode:screen}
+#modal .fx-track>button[data-mf-color]::after{background:var(--mf-fill,var(--mf-ink))}
+#modal .fx-track>button[data-mf-color][aria-current]::after{box-shadow:0 0 0 1px var(--surface),0 0 0 2px var(--text)}
+.fx-hits [data-mf-color] mark{background:color-mix(in srgb,var(--mf-ink) 58%,#fff);color:#171e26}
+@container (max-width:400px){
+  .pdf-search{padding:5px 4px;gap:2px}
+  .pdf-search [role=status]{margin-inline:1px;font-size:11px}
+}

@@ -1,0 +1,26 @@
+/* Pane-local source previews. The PDF text layer remains selectable. */
+.desk .figure-link[data-eq-ref]{border-bottom-color:color-mix(in srgb,var(--accent) 48%,transparent)}
+.desk .figure-link[data-eq-ref].hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.eq-card,.eq-peek{position:absolute;z-index:12;max-width:calc(100% - 12px);max-height:calc(100% - 12px);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;box-shadow:0 6px 30px #16294c26;overflow:auto;font-size:13px}
+.eq-peek{width:356px;pointer-events:none;padding:11px 13px;overflow:hidden}
+.eq-peek small{display:block;color:var(--muted);margin:0 0 8px;font-size:12px}
+.eq-peek img,.eq-results img{width:100%;max-height:230px;object-fit:contain;display:block;background:white;border-radius:5px}
+.eq-peek img{max-height:155px}
+.eq-card{width:425px;z-index:11;left:9px;top:58px;overscroll-behavior:contain;scrollbar-width:thin}
+.eq-top,.eq-bottom,.eq-query{display:flex;align-items:center;gap:6px;padding:7px 10px;flex-wrap:wrap}
+.eq-top{cursor:move;touch-action:none;user-select:none;background:var(--well);border-bottom:1px solid var(--border)}
+.eq-top strong{flex:1;min-width:90px;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+#modal .eq-card button{font-size:12px;padding:5px 7px;min-height:28px;gap:4px;border-radius:7px;color:var(--muted)}
+#modal .eq-card button:hover,#modal .eq-card button[aria-pressed=true]{color:var(--accent);background:var(--active)}
+#modal .eq-card button .ico{width:15px;height:15px}
+.eq-card .eq-query{padding-block:10px 5px}
+.eq-card .eq-query input{width:120px;min-width:90px;flex:1;font-size:13px;padding:7px 9px}
+.eq-status{color:var(--muted);line-height:1.55;font-size:12px;padding:5px 13px 10px}
+.eq-results{overflow:auto;max-height:min(38vh,260px);scrollbar-width:thin;overscroll-behavior:contain;padding:6px 12px}
+.eq-results p{font-size:14px;line-height:1.7;overflow-wrap:anywhere;white-space:normal;margin:0}
+.eq-results mark{background:var(--active);color:var(--accent);padding:1px 2px;border-radius:3px}
+.eq-bottom{border-top:1px solid var(--border);font-size:12px;color:var(--muted);padding-block:5px;font-variant-numeric:tabular-nums}
+.eq-bottom [data-eq-go]{margin-right:auto}
+.eq-pinned .eq-query,.eq-pinned .eq-status,.eq-status:empty,.eq-results:empty,.eq-bottom[hidden]{display:none}
+.eq-pinned{width:365px}
+.eq-pinned .eq-top{padding-block:4px}

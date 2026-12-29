@@ -1,0 +1,41 @@
+.desk.same-paper .pair-title :is(.pp-manage,.pp-mark){
+  flex:none;min-height:25px;padding:3px 7px;font-size:12px;line-height:18px;
+  gap:5px;border-radius:7px;color:var(--accent);white-space:nowrap
+}
+.desk.same-paper .pair-title .pp-manage{margin-left:auto;color:var(--muted)}
+.desk.same-paper .pair-title .pp-manage .ico{width:15px;height:15px}
+.desk.same-paper .pair-title .pp-mark{background:var(--surface);font-variant-numeric:tabular-nums}
+.desk.same-paper .pair-title :is(.pp-manage,.pp-mark):hover{color:var(--accent);background:var(--active)}
+.desk.same-paper .pair-title .pp-mark[hidden],.pp-window [hidden]{display:none}
+dialog.pp-window{
+  width:min(510px,94vw);max-height:86dvh;overflow:auto;
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
+  border-radius:18px;box-shadow:0 22px 80px #1021472e;padding:20px 22px
+}
+.pp-window::backdrop{background:#111b303b;backdrop-filter:blur(3px)}
+.pp-window :is(header,.pp-scope,.pp-input,.pp-change,article){display:flex;align-items:center;gap:8px}
+.pp-window :is(header,.pp-scope,.pp-change){justify-content:space-between}
+.pp-window h2{font-size:18px;margin:0}
+.pp-window .pp-location,.pp-window .pp-go small,.pp-window .pp-empty{
+  font-size:12px;color:var(--muted);font-weight:400;overflow-wrap:anywhere;line-height:1.7
+}
+.pp-window .pp-location{margin:12px 0 9px}
+.pp-window .pp-input input{flex:1;min-width:0;height:37px}
+.pp-window .pp-change{font-size:12px;margin-top:8px}
+.pp-window .pp-change label{display:flex;gap:6px;align-items:center}
+.pp-window .pp-change input{accent-color:var(--accent);width:15px;height:15px}
+.pp-window .pp-status{font-size:12px;margin-top:9px;line-height:1.6;color:var(--accent)}
+.pp-window .pp-scope{margin:16px 0 6px;font-size:13px}
+.pp-window .pp-list article{border-top:1px solid var(--border);padding:7px 0;gap:2px}
+.pp-window button.pp-go{
+  flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:4px;
+  padding:7px 8px;text-align:left;white-space:normal;justify-content:stretch;
+  font-size:14px;line-height:1.55;color:var(--text);overflow-wrap:anywhere
+}
+.pp-window .pp-go:hover strong{color:var(--accent)}
+.pp-window .pp-go strong{font-weight:600}
+.pp-window [data-pp-remove]:hover{color:#c55151}
+@container (max-width:460px){
+  .desk.same-paper .pair-title{gap:5px;padding-inline:6px}
+  .desk.same-paper .pair-title .pp-manage{font-size:0;gap:0}
+}
