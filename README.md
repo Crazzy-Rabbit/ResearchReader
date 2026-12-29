@@ -12,7 +12,7 @@
 
 ### Windows 10 或 11
 
-[下载 Windows 64 位版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.2.0/ResearchReader-1.2.0-Windows-x64.zip)　适用于 Intel 或 AMD 处理器
+[下载 Windows 64 位版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.3.0/ResearchReader-1.3.0-Windows-x64.zip)　适用于 Intel 或 AMD 处理器
 
 1. 右键点击下载的压缩包，选择解压全部文件。
 2. 打开解压后的 `ResearchReader` 文件夹，双击 `Install.cmd`。
@@ -20,7 +20,7 @@
 
 ### Mac
 
-[下载 Apple 芯片版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.2.0/ResearchReader-1.2.0-macOS-AppleSilicon.zip)　[下载 Intel 版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.2.0/ResearchReader-1.2.0-macOS-Intel.zip)　需要 macOS 14 或更高版本
+[下载 Apple 芯片版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.3.0/ResearchReader-1.3.0-macOS-AppleSilicon.zip)　[下载 Intel 版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.3.0/ResearchReader-1.3.0-macOS-Intel.zip)　需要 macOS 14 或更高版本
 
 不确定选哪个？点屏幕左上角的苹果菜单，打开「关于本机」。看到 Apple M 系列芯片就选 Apple 芯片版，看到 Intel 就选 Intel 版。
 
@@ -29,7 +29,7 @@
 <details>
 <summary>系统提示无法验证开发者，怎么办？</summary>
 
-v1.2.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先确认文件来自[本项目的发布页](https://github.com/Crazzy-Rabbit/ResearchReader/releases/tag/v1.2.0)。如果是学校或单位管理的电脑，可能需要联系管理员。
+v1.3.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先确认文件来自[本项目的发布页](https://github.com/Crazzy-Rabbit/ResearchReader/releases/tag/v1.3.0)。如果是学校或单位管理的电脑，可能需要联系管理员。
 
 </details>
 
@@ -59,10 +59,24 @@ v1.2.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先
 - **今天先读到这儿。** 保持「在读」，等底部显示草稿已保存。下次从「继续阅读」回到上次的位置。
 - **已经读完了。** 把状态改成「已读」或「精读」，核对阅读日期，点「保存修改」。当天的阅读量按这个日期统计。
 
+## 读方法学论文
+
+读到推导的第三行，忘了 X 是怎么定义的？把鼠标停在 X 上，点「追踪」。可以先看附近几行，也可以把范围扩展到正文和附件。点列表里的公式，直接回到原文核对。
+
+![在同一段推导里查看 X 的定义和每一次出现的位置](docs/images/symbols-trace.png)
+
+- [顺着双栏看图](docs/guide.md#双栏中间有一张大图怎么顺着读)　打开「逐栏阅读与自动去白边」，选「自适应」。读到横跨两栏的图表时会自动切到通栏。
+- [留在原处看脚注](docs/guide.md#看脚注时不想翻到页底)　鼠标停在脚注编号上，点「固定」，就能看着脚注继续往下读。
+- [摘录跨栏段落](docs/guide.md#复制时怎样去掉页眉和多余的换行)　选中文字后点「摘录预览」，对照原始换行和整理后的段落再复制。
+
+![摘录预览会标明去掉了哪些页眉页脚、合并了几处断词](docs/images/extract-preview.png)
+
 ## 阅读时常用的操作
 
 | 想做什么 | 第一步 |
 | --- | --- |
+| [找出附录里还没看的页面](docs/guide.md#附录很长哪些页还没看) | 在「缩略图」上方选择「未读」 |
+| [按印刷页码定位](docs/guide.md#按论文上印的页码跳转) | 点 PDF 页码旁的总页数，输入刊页或设置对应关系 |
 | [放大一行小字](docs/guide.md#一句话跨了两页怎么一起摘下来) | 指向那一行，按住 `Ctrl` 滚动滚轮，Mac 用 `⌘` |
 | [摘录跨页的句子](docs/guide.md#一句话跨了两页怎么一起摘下来) | 按住鼠标从上一页拖到下一页，松开后点「笔记」 |
 | [把正文和补充材料放在一起看](docs/guide.md#对照正文和补充材料) | 点「正文与附件」，再点栏顶的定理或公式提示，另一边会翻到相应位置 |

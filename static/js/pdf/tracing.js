@@ -17,7 +17,7 @@ const Trace=(()=>{
       const r=record(item.paper);
       if(!r){out.push(item);continue;}
       const files=documents(r),specific=[];
-      for(const m of text.matchAll(/([^\n〔]*?)〔L(\d+) · [^〕\n]+ · 第 (\d+) 页〕/g)){
+      for(const m of text.matchAll(/([^\n〔]*?)〔L(\d+) · [^〕\n]+ · 第 (\d+) 页(?: · 刊页 [^〕\n]+)?〕/g)){
         const f=files.find(x=>x.id===+m[2]);
         if(f)specific.push(ref(item.paper,{digest:f.digest,page:+m[3],quote:m[1].trim()}));
       }

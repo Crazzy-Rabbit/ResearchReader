@@ -278,8 +278,12 @@ const Lens=(()=>{
     let totals={},pending={},digest='',total=0,timer,turn=0,active=Date.now(),before=0;
     const bar=document.createElement('div');bar.className='ln-heat';seek.prepend(bar);
     const activity=()=>active=Date.now();
-    function label(n){return totals[n]>=30?'停留 '+totals[n]+' 秒':totals[n]>0?totals[n]+' 秒':n in totals?'已浏览':'未浏览';}
-    function level(n){return totals[n]>=30?2:n in totals?1:0;}
+    function label(n){
+      const set=PageAtlas.manual(digest,n);
+      if(set)return ({unseen:'未读',deep:'已精读',skim:'已浏览'})[set];
+      return totals[n]>=30?'停留 '+totals[n]+' 秒':totals[n]>0?totals[n]+' 秒':n in totals?'已浏览':'未浏览';}
+    function status(n){return PageAtlas.level(digest,n,totals[n]);}
+    function level(n){return ({deep:2,skim:1,unseen:0})[status(n)];}
     function paint(){
       const marks=[];
       for(const n in totals)marks.push(`<i data-level="${level(n)}" style="top:${(n-1)*100/total}%;height:${100/total}%"></i>`);
@@ -302,9 +306,11 @@ const Lens=(()=>{
         !modal.open||!pane.isConnected||!pane.classList.contains('selected-pane')||
         $('dialog[open]:not(#modal),:popover-open')||document.activeElement?.closest('input,textarea,[contenteditable=true]')||
         !$('.sheet[data-n="'+n+'"] canvas[data-rendered]',pane))return;
+      const previous=status(n);
       totals[n]=(totals[n]||0)+1;pending[n]=(pending[n]||0)+1;
       if(before!==n||totals[n]===30||totals[n]%5===0)paint();
       if(before!==n||pending[n]>=10)flush();
+      if(status(n)!==previous)pane.dispatchEvent(new Event('coveragechange'));
       before=n;
     }
     function start(sha,count){
@@ -314,7 +320,7 @@ const Lens=(()=>{
       window.addEventListener('pagehide',flush);window.addEventListener('blur',flush);
       send('times',{epoch,digest}).then(({seconds})=>{
         if(id!==turn)return;
-        totals=seconds;paint();timer=setInterval(tick,1000);
+        totals=seconds;paint();pane.dispatchEvent(new Event('coveragechange'));timer=setInterval(tick,1000);
       }).catch(()=>{});
     }
     function stop(){
@@ -328,13 +334,13 @@ const Lens=(()=>{
         const n=i+1,m=info(n),tag=m?.questions?'question':m?.marks.length?'marked':level(n);
         return `<button data-page="${n}" data-level="${tag}" aria-current="${getPage()===n}" title="第 ${n} 页 · ${label(n)} · ${m?.marks.length||0} 条批注 · ${m?.questions||0} 处疑问">${n}${m?.questions?'?':''}</button>`;
       });
-      const d=panel('页面浏览分布',`<p>${Object.keys(totals).length} / ${total} 页有浏览记录 · 点击页码定位</p>
-        <div class="ln-legend"><span>未浏览</span><span data-level="1">浏览</span><span data-level="2">停留 ≥ 30 秒</span><span data-level="marked">有批注</span><span data-level="question">待解疑问</span></div>
-        <div class="ln-grid">${buttons.join('')}</div><small>只统计前台活动窗格，连续 90 秒无操作时暂停。停留时间不改变已读状态。</small>`,'ln-map');
+      const d=panel('页面浏览分布',`<p>${buttons.filter((_,i)=>level(i+1)>0).length} / ${total} 页已浏览 · 点击页码定位</p>
+        <div class="ln-legend"><span>未浏览</span><span data-level="1">浏览</span><span data-level="2">长读或精读</span><span data-level="marked">有批注</span><span data-level="question">待解疑问</span></div>
+        <div class="ln-grid">${buttons.join('')}</div><small>前台停留满 30 秒计为长读，连续 90 秒无操作暂停。右键缩略图可修正。停留时间不改变已读状态。</small>`,'ln-map');
       $('.ln-grid',d).onclick=e=>{if(e.target.dataset.page){d.close();go(+e.target.dataset.page);}};
       $('[aria-current=true]',d)?.scrollIntoView({block:'nearest'});
     };
-    return {start,stop,label};
+    return {start,stop,label,status};
   }
   return {jump,mount,pin,reveal,collect,compare,lookup,bindSymbol,dwell,tools};
 })();

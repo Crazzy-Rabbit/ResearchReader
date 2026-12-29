@@ -175,7 +175,7 @@ async function comparisonMatrix(cards,selected,dimensions){
   }
   function refsFor(r,text,label){
     const pages=[];
-    for(const match of text.matchAll(/〔L(\d+) · [^〕\n]+? · 第 (\d+) 页〕/g)){
+    for(const match of text.matchAll(/〔L(\d+) · [^〕\n]+? · 第 (\d+) 页(?: · 刊页 [^〕\n]+)?〕/g)){
       const file=[r,...r.files].find(f=>f.id===+match[1]);
       if(file?.digest)pages.push({paper:r.id,page:+match[2],digest:file.digest,label});
     }

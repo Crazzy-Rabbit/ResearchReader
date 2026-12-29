@@ -178,7 +178,7 @@ def steps(page, lines):
         rect=coords(page,area)
         if rect[2]>rect[0] and rect[3]>rect[1]:
             yield dict(number=m[1].replace(' ','') if m else '',page=page.number+1,rect=rect,
-                       before=contexts[0],after=contexts[1])
+                       before=contexts[0],after=contexts[1],expression=(text[:m.start()] if m else text)[:500])
 
 
 @lru_cache(maxsize=3)
@@ -251,7 +251,7 @@ def definitions(paper,body):
     if not isinstance(term,str):
         raise ValueError('请输入符号。')
     term=clean(term)
-    if op in ('bind','scan','hint'):
+    if op in ('bind','scan','hint','trace'):
         lens.pattern(term)
     with s.connect() as db:
         s.check_epoch(db,body)
@@ -280,20 +280,26 @@ def definitions(paper,body):
                 raise ValueError('请选择要解除的关联。')
             db.execute("DELETE FROM symbol_definitions WHERE paper=? AND id=? AND digest=?",
                        (paper,body['id'],digest))
-        elif op not in ('links','hint'):
+        elif op not in ('links','hint','trace'):
             raise ValueError('未知的符号操作。')
         if op!='scan':
             rows=db.execute("""SELECT * FROM symbol_definitions WHERE paper=?
                 ORDER BY id DESC""",(paper,))
             linked=[dict(dict(x),rects=json.loads(x['rects'])) for x in rows if x['digest'] in docs]
-            if op!='hint':return linked
-            page=body.get('page')
-            if type(page) is not int or page<1:
-                raise ValueError('请检查页码。')
-            # Hover scans only the current document and its visible partner.
-            main=db.execute('SELECT digest FROM papers WHERE id=?',(paper,)).fetchone()[0]
-            partner=body.get('partner') if digest==main else main
-            pair={k:v for k,v in docs.items() if k==digest or k==partner}
+            if op=='hint':
+                page=body.get('page')
+                if type(page) is not int or page<1:
+                    raise ValueError('请检查页码。')
+                # Hover scans only the current document and its visible partner.
+                main=db.execute('SELECT digest FROM papers WHERE id=?',(paper,)).fetchone()[0]
+                partner=body.get('partner') if digest==main else main
+                pair={k:v for k,v in docs.items() if k==digest or k==partner}
+            elif op!='trace':return linked
+    if op=='trace':
+        from reader.pdf.symboltrack import trace
+        try:return trace(docs[digest],digest,term,linked)
+        except (OSError,RuntimeError,pdfengine.FileDataError):
+            raise ValueError('暂时无法读取这份 PDF。') from None
     if op=='hint':
         from reader.pdf.companion import hint
         return dict(item=hint(linked,pair,term,digest,page))

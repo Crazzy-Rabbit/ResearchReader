@@ -293,7 +293,7 @@ async function manuscriptDesk(seed=null){
     }
     for(const r of state.records){
       for(const field of notes){
-        for(const match of (r[field]||'').matchAll(/([^\n]*?)〔L(\d+) · (正文|补充材料|其他版本) · 第 (\d+) 页〕/g)){
+        for(const match of (r[field]||'').matchAll(/([^\n]*?)〔L(\d+) · (正文|补充材料|其他版本) · 第 (\d+) 页(?: · 刊页 [^〕\n]+)?〕/g)){
           const file=[r,...r.files].find(f=>f.id===+match[2]);
           if(match[1].trim())add('摘录',fields[field],match[1].trim(),[ref(r.id,{page:+match[4],digest:file?.digest,quote:match[1].trim()})]);
         }

@@ -32,7 +32,7 @@ def location(data):
         raise ValueError('无效的视图设置。')
     values['prefs']={k:prefs[k] for k,opts in {
         'tone':('white','cream','night'),'columns':(1,2),'continuous':(True,False),
-        'fitPage':(True,False),'columnMode':('normal','column','crop'),'columnSide':(0,1)
+        'fitPage':(True,False),'columnMode':('normal','column','crop','auto'),'columnSide':range(96) if prefs.get('columnMode')=='auto' else (0,1)
     }.items() if k in prefs and prefs[k] in opts}
     return page,json.dumps(values)
 

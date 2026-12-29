@@ -1,0 +1,7 @@
+.pdf-columns .ro-seg button{padding-inline:3px;font-size:12px;white-space:nowrap}
+.pdf-columns .ro-seg button[data-column-mode="column"]{flex:1.55}
+.pdf-columns .ac-areas{margin:14px 0 6px;font-size:12px;color:var(--muted)}
+.pdf-columns .ac-areas>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-height:126px;overflow:auto;margin-top:7px;scrollbar-width:thin}
+.pdf-columns .ac-areas button{border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--text);background:var(--surface)}
+.pdf-columns .ac-areas button:hover{background:var(--hover)}
+.pdf-columns .ac-areas button[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:var(--accent)}

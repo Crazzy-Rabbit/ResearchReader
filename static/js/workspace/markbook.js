@@ -106,7 +106,7 @@ function readingMarks({r,files,reader,container,getMarks,editMark,panel,showPane
     if(!current()||form?.busy||form?.inert){notify('请等待本次笔记保存完成');return;}
     const input=pair?$('.pair-notes textarea',modal):form?.elements[key];
     if(!input||input.disabled){notify('笔记正在载入，请稍后再试');return;}
-    const cite=`〔${code(f.id)} · ${f.kind||'正文'} · 第 ${m.page} 页〕`;
+    const cite=`〔${code(f.id)} · ${f.kind||'正文'} · 第 ${m.page} 页${PageAtlas.suffix(f.digest,m.page)}〕`;
     const parts=[(m.quote||'画线')+' '+cite];
     if(m.note?.trim())parts.push(m.note.trim());
     const add=parts.join('\n').replace(/\r\n?/g,'\n');

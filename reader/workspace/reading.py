@@ -64,8 +64,8 @@ def position(db,body):
         prefs=dict(continuous=p.get('continuous',True)!=False,columns=2 if p.get('columns')==2 else 1,
                    tone=p.get('tone') if p.get('tone') in ('white','warm','cream','night') else 'white',
                    fitPage=bool(p.get('fitPage')),
-                   columnMode=p.get('columnMode') if p.get('columnMode') in ('column','crop') else 'normal',
-                   columnSide=1 if p.get('columnSide')==1 else 0)
+                   columnMode=p.get('columnMode') if p.get('columnMode') in ('column','crop','auto') else 'normal',
+                   columnSide=int(p['columnSide']) if p.get('columnSide') in range(96 if p.get('columnMode')=='auto' else 2) else 0)
         db.execute('INSERT OR REPLACE INTO pdf_offsets VALUES(?,?,?,?,?,?,?,?)',
                    (digest,tick,n,total,dx,dy,zoom,json.dumps(prefs)))
 

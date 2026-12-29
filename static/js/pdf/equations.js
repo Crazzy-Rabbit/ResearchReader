@@ -136,6 +136,23 @@ const Equations=(()=>{
           if(!chosen)line.onclick=()=>show(i);
           flow.append(line);
           const host=$('div',line);
+          if(chosen){
+            const chips=document.createElement('div');
+            chips.className='sy-chips';
+            for(const term of SymbolTrack.variables(row.expression||'')){
+              const b=document.createElement('button');
+              b.className='plain';b.dataset.syTerm=term;b.textContent=term;b.title='追踪 '+term;
+              b.onclick=()=>{
+                d.close();dismiss();
+                if(pane.isConnected&&epoch===state.epoch&&file===activeFile())
+                  SymbolTrack.open(pane,r,file,jump,term,row);
+              };
+              chips.append(b);
+            }
+            if(chips.childElementCount){
+              chips.prepend('追踪符号');host.after(chips);
+            }
+          }
           paint(file,row,host).catch(()=>host.textContent='本行图像暂不可用，可定位原文。');
         }
         flow.scrollTop=0;
@@ -165,7 +182,7 @@ const Equations=(()=>{
       card.innerHTML=`<div class="eq-top"><strong></strong>
         <button class="plain" data-eq-steps>逐行推导</button><button class="plain" data-eq-pin></button><button class="plain" data-eq-close aria-label="关闭公式预览">${icon('close')}</button></div>
         <form class="eq-query"><input type="search" aria-label="输入公式编号或符号" placeholder="公式编号或符号，如 3、β" maxlength="40">
-        <button type="submit" class="plain">查找</button><button type="button" class="plain" data-eq-track>追踪定义</button><button type="button" class="plain" data-eq-all>全部公式</button></form>
+        <button type="submit" class="plain">查找</button><button type="button" class="plain" data-eq-track>追踪符号</button><button type="button" class="plain" data-eq-all>全部公式</button></form>
         <label class="cp-hover-pref"><input type="checkbox" data-hover-toggle> 悬停符号显示原文定义</label>
         <div class="eq-status" role="status"></div><div class="eq-results"></div>
         <div class="eq-bottom"><button class="plain" data-eq-go></button>
@@ -176,7 +193,13 @@ const Equations=(()=>{
       q('[data-eq-close]').onclick=dismiss;
       q('[data-eq-steps]').onclick=sequence;
       q('[data-eq-all]').onclick=()=>open();
-      q('[data-eq-track]').onclick=()=>Lens.lookup(pane,q('input').value.trim());
+      q('[data-eq-track]').onclick=()=>{
+        const term=q('input').value.trim();
+        if(!term)return Lens.lookup(pane);
+        const file=activeFile();
+        dismiss();
+        SymbolTrack.open(pane,r,file,jump,term);
+      };
       q('.eq-query').onsubmit=e=>{
         e.preventDefault();
         const raw=q('input').value.trim();
@@ -204,7 +227,7 @@ const Equations=(()=>{
       const file=activeFile();
       if(!file||!pane.isConnected)return;
       const {eq,symbol,crop}=options;
-      preview(null);build();
+      SymbolTrack.stop(pane);preview(null);build();
       current=null;
       setPin(!!crop);
       const token=++revision;
@@ -270,7 +293,7 @@ const Equations=(()=>{
     }
     bindings.set(pane,{open});
     return {preview,open,close(){
-      dismiss();preview(null);resize.disconnect();catalog.clear();bindings.delete(pane);
+      SymbolTrack.stop(pane);dismiss();preview(null);resize.disconnect();catalog.clear();bindings.delete(pane);
       pane.removeEventListener('pointerdown',outside,true);modal.removeEventListener('cancel',cancel);
     }};
   }

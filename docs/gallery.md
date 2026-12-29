@@ -4,6 +4,62 @@
 
 点开感兴趣的问题看截图。图片里的笔记和分类仅作示例。
 
+## 精读一篇方法论文
+
+<details>
+<summary>双栏和通栏混排时，阅读顺序是什么？</summary>
+
+先读两栏，再看中间的整张图，最后回到图下面的左栏。
+
+![双栏和通栏混排时，阅读顺序是什么？](images/auto-layout.png)
+
+</details>
+
+<details>
+<summary>推到第三行时，怎样回看 X 的定义？</summary>
+
+追踪面板列出定义候选和公式，点选后回到相应位置。
+
+![推到第三行时，怎样回看 X 的定义？](images/symbols-trace.png)
+
+</details>
+
+<details>
+<summary>能把脚注留在旁边吗？</summary>
+
+固定后继续滚动正文，想核对排版时再点「原图」。
+
+![能把脚注留在旁边吗？](images/footnote.png)
+
+</details>
+
+<details>
+<summary>跨页摘录会保留哪些文字？</summary>
+
+左边保留原始换行，右边展示去掉页眉和页码后的段落。
+
+![跨页摘录会保留哪些文字？](images/extract-preview.png)
+
+</details>
+
+<details>
+<summary>怎样只看还没读过的页面？</summary>
+
+在缩略图上方选「未读」。可右键修改单页的阅读状态。
+
+![怎样只看还没读过的页面？](images/coverage.png)
+
+</details>
+
+<details>
+<summary>正文从 1356 页开始，页码怎么填？</summary>
+
+让 PDF 第 1 页对应刊页 1356，之后就能直接查找 1357。
+
+![正文从 1356 页开始，页码怎么填？](images/printed-pages.png)
+
+</details>
+
 ## 整理论文
 
 <details>

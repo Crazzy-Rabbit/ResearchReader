@@ -83,7 +83,7 @@ const Crossref=(()=>{
     back.type='button';back.hidden=true;back.dataset.xrefBack='';back.title='返回链接前的位置';
     back.innerHTML=icon('return')+'原处';
     edition.before(toolbar);pane.append(back);
-    let disposed=false,hover=null,hoverTimer,preview,dialog;
+    let disposed=false,dialog;
     let navigation=0;
     const eq=Equations.bind(pane,r,activeFile,jump);
     const clearHover=PDFCompanion.bindHover(pane,container,r,activeFile,jump);
@@ -133,43 +133,16 @@ const Crossref=(()=>{
         return o.text.split(/[,\s.]+/)[0].toLowerCase()===author&&o.text.includes(year);
       }));
     }
-    let leaveTimer;
-    function indicate(b,force=false){
-      clearTimeout(leaveTimer);
-      if(!b&&preview&&!force){
-        leaveTimer=setTimeout(()=>{if(!preview?.matches(':hover')&&!preview?.contains(document.activeElement))indicate(null,true);},260);
-        return;
-      }
-      if(b===hover)return;
-      hover?.classList.remove('hover');clearTimeout(hoverTimer);preview?.remove();
-      hover=b;hover?.classList.add('hover');
-      container.classList.toggle('over-figure',!!b);
-      eq.preview(b);
-      if(!b?.xr?.ids)return;
-      hoverTimer=setTimeout(async()=>{
-        const f=activeFile();
-        if(!f)return;
-        try{
-          const refs=availableRefs(await index(f),b.xr.ids);
-          if(!refs.length||disposed||hover!==b||!b.isConnected||activeFile()!==f)return;
-          preview=document.createElement('div');preview.className='xr-tip';preview.setAttribute('role','tooltip');
-          preview.setAttribute('role','region');preview.innerHTML=Consult.cite(refs);
-          preview.onpointerenter=()=>clearTimeout(leaveTimer);
-          preview.onpointerleave=()=>indicate(null,true);
-          preview.onclick=e=>{
-            const btn=e.target.closest('[data-cited]');if(!btn)return;
-            const paper=record(btn.dataset.cited);indicate(null,true);
-            if(paper?.pdf&&btn.hasAttribute('data-rp-pair'))StudioTabs.cited(r.id,paper.id,pane.snapshot());
-            else if(paper?.pdf)openDesk(paper.id);else if(paper)detail(paper.id);
-          };
-          pane.append(preview);
-          const host=pane.getBoundingClientRect(),pos=b.getBoundingClientRect();
-          const top=pos.top-host.top-preview.offsetHeight-8;
-          preview.style.left=Math.max(6,Math.min(host.width-preview.offsetWidth-6,pos.left-host.left-12))+'px';
-          preview.style.top=Math.max(5,Math.min(host.height-preview.offsetHeight-5,top<8?pos.bottom-host.top+8:top))+'px';
-        }catch{/* Clicking still offers the embedded destination or a manual search. */}
-      },270);
-    }
+    const peek=RefPreview.bind({pane,container,r,activeFile,getDoc,jump,candidates,native:nativePoint,
+      refs:async(f,ids)=>availableRefs(await index(f),ids),
+      saved:(f,ref)=>pins.get(f.digest)?.[key(ref)],
+      follow:btn=>{
+        const paper=record(btn.dataset.cited);
+        if(paper?.pdf&&btn.hasAttribute('data-rp-pair'))StudioTabs.cited(r.id,paper.id,pane.snapshot());
+        else if(paper?.pdf)openDesk(paper.id);else if(paper)detail(paper.id);
+      }});
+    const indicate=peek.indicate;
+    pane.addEventListener('documentreset',peek.reset);
     async function candidates(origin,ref,quick=false){
       const attachments=files.filter(f=>f.kind==='补充材料');
       const choices=ref.supplement?[...new Set([...attachments,origin,r,...files])]:[origin];
@@ -378,7 +351,7 @@ const Crossref=(()=>{
       const base=sheet.getBoundingClientRect(),px=e.clientX-base.left,py=e.clientY-base.top;
       return labels.find(({x,y,w,h})=>px>=x-1&&px<=x+w+1&&py>=y-1&&py<=y+h+1)?.b;
     }
-    async function nativeJump(location,doc){
+    async function nativePoint(location,doc){
       try{
         const dst=typeof location==='string'?await doc.getDestination(location):location;
         const n=Number.isInteger(dst[0])?dst[0]+1:await doc.getPageIndex(dst[0])+1;
@@ -386,12 +359,19 @@ const Crossref=(()=>{
         const pg=await doc.getPage(n),view=pg.getViewport({scale:1});
         const top=dst[1]?.name==='XYZ'?dst[3]:dst[1]?.name==='FitH'?dst[2]:null;
         const y=Number.isFinite(top)?view.convertToViewportPoint(0,top)[1]/view.height:null;
-        if(getDoc()===doc&&!disposed)jump({page:n,digest:activeFile().digest,rect:y===null?undefined:[.07,y,.8,y+.016]},true);
+        if(getDoc()===doc&&!disposed)return {page:n,digest:activeFile().digest,rect:y===null?[.06,.02,.95,.19]:[.07,y,.91,y+.016]};
+      }catch{return null;}
+    }
+    async function nativeJump(location,doc){
+      try{
+        const pt=await nativePoint(location,doc);
+        if(pt)jump(pt,true);else notify('此 PDF 中的链接没有可用目标');
       }catch{notify('此 PDF 中的链接没有可用目标');}
     }
     async function followLink(reference,button,doc){
       const f=activeFile();if(!f||disposed||!doc||getDoc()!==doc)return;
-      indicate(null);
+      peek.reset();
+      if(reference.foot){jump(reference.foot,true);return;}
       if(reference.math||(reference.eq&&r.files.length)){
         Folio.math(r,pane,reference,()=>eq.open({eq:reference.eq,native:button.dest?()=>nativeJump(button.dest,doc):null}));return;
       }
@@ -489,9 +469,10 @@ const Crossref=(()=>{
       }
       const formulas=Equations.refs(text);
       const titles=captions(text);
-      const refs=[...Folio.refs(text).filter(x=>x.math!=='appendix'||!titles.some(o=>o.key.startsWith('A')&&o.start<x.end&&o.end>x.start)),...formulas,...titles,...citations(text,ranges).filter(
-        c=>!formulas.some(a=>a.start<c.end&&a.end>c.start))];
       const base=sheet.getBoundingClientRect();
+      const notes=RefPreview.notes(ranges,base,+sheet.dataset.n,activeFile()?.digest);
+      const refs=[...notes,...Folio.refs(text).filter(x=>x.math!=='appendix'||!titles.some(o=>o.key.startsWith('A')&&o.start<x.end&&o.end>x.start)),...formulas,...titles,...citations(text,ranges).filter(
+        c=>![...notes,...formulas].some(a=>a.start<c.end&&a.end>c.start))];
       // Measure all text ranges before inserting buttons to avoid a layout pass per citation.
       let targets=document.createDocumentFragment();
       const add=(ref,x,y,w,h)=>{
@@ -500,6 +481,7 @@ const Crossref=(()=>{
         if(ref.key){b.dataset.key=ref.key;b.dataset.supplement=ref.supplement;}
         if(ref.math)b.dataset.math=ref.math;
         if(ref.eq)b.dataset.eqRef=ref.eq;
+        if(ref.foot)b.dataset.footnote=ref.raw;
         if(ref.ids)b.dataset.cite=ref.ids.join(',');
         b.setAttribute('aria-label','定位 '+ref.raw);
         b.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
@@ -527,7 +509,7 @@ const Crossref=(()=>{
       sheetLabels.set(sheet,buttons);
       nativeAnnotations(doc,sheet,layer,base,buttons,add);
     }
-    container.addEventListener('pointermove',e=>indicate(e.buttons||container.dataset.ink?null:hit(e,e.target.closest('.sheet'))));
+    container.addEventListener('pointermove',e=>indicate(e.buttons||container.dataset.ink?null:hit(e,e.target.closest('.sheet')),false,e.altKey));
     container.addEventListener('pointerleave',()=>indicate(null));
     container.addEventListener('scroll',()=>indicate(null,true),{passive:true});
     // A local rasterized page is placed at the clicked point at native resolution.
@@ -568,7 +550,7 @@ const Crossref=(()=>{
       img.onpointerup=img.onpointercancel=()=>drag=null;
       img.ondblclick=()=>box.close();
     },true);
-    return {link,jump,activate:(e,sheet)=>{const b=hit(e,sheet);if(e.shiftKey&&b?.xr?.key)panel('links',b.xr);else b?.click();},close:()=>{disposed=true;clearHover();clearFollow?.();indicate(null,true);eq.close();dialog?.close();known.clear();}};
+    return {link,jump,activate:(e,sheet)=>{const b=hit(e,sheet);if(e.shiftKey&&b?.xr?.key)panel('links',b.xr);else b?.click();},close:()=>{disposed=true;clearHover();clearFollow?.();peek.dispose();pane.removeEventListener("documentreset",peek.reset);eq.close();dialog?.close();known.clear();}};
   }
   return {bind,captions};
 })();

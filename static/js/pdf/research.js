@@ -196,7 +196,7 @@ async function showClips(){
       }
     }
     for(const k of notes){
-      for(const match of r[k].matchAll(/([^\n]*?)〔L(\d+) · (正文|补充材料|其他版本) · 第 (\d+) 页〕/g)){
+      for(const match of r[k].matchAll(/([^\n]*?)〔L(\d+) · (正文|补充材料|其他版本) · 第 (\d+) 页(?: · 刊页 [^〕\n]+)?〕/g)){
         const f=[r,...r.files].find(x=>x.id===+match[2]);
         push({id:r.id,key:'q'+k+match[2]+match[4]+match[1].slice(0,60),kind:'文字摘录',quote:match[1],text:match[1],digest:f?.digest,page:+match[4],label:f?.edition_name||match[3]});
       }

@@ -3,7 +3,7 @@
 const ThumbStrip=(()=>{
   const colors={yellow:'#ffcd32',green:'#44bd88',blue:'#4797fc',red:'#f76168',purple:'#ab77f4'};
   const names={yellow:'黄色',green:'绿色',blue:'蓝色',red:'红色',purple:'紫色'};
-  const filters={all:'全部页面',marks:'有批注',questions:'待解疑问',figures:'收藏图表',...names};
+  const filters={all:'全部页面',unseen:'未读',skim:'已浏览',deep:'长读或精读',marks:'有批注',questions:'待解疑问',figures:'收藏图表',...names};
   const figure='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="m2 11 4-4 4 4 2-2 2 2"/><circle cx="10.6" cy="5.9" r=".7"/></svg>';
 
   function bind({pane,container,rail,pages,getDoc,getPage,jump,temporary=false}){
@@ -27,6 +27,32 @@ const ThumbStrip=(()=>{
     const markNav=temporary?null:MarkNav.bind(pane,container,seek,colors);
 
     // Metadata is indexed by PDF digest and page. A supplement can have its own page 1.
+    function coverage(){
+      if(!doc||!dwell)return;
+      const counts={unseen:0,skim:0,deep:0};
+      for(let i=1;i<=doc.numPages;i++)counts[dwell.status(i)]++;
+      for(const k in counts){
+        const opt=$('option[value="'+k+'"]',filter);
+        if(opt)opt.textContent=filters[k]+' · '+counts[k];
+      }
+      if(Object.hasOwn(counts,filter.value))applyFilter(false);
+      else for(const b of items.values())stamp(b,+b.dataset.page);
+    }
+    function stamp(node,n){
+      if(!dwell)return;
+      const tag=dwell.status(n),manual=PageAtlas.manual(digest,n);
+      node.dataset.read=tag;
+      const printed=PageAtlas.suffix(digest,n);
+      const lab=(manual?'手动标记 · ':'')+(tag==='deep'&&manual?'已精读':filters[tag]);
+      const text=caption(n)+printed+' · '+lab+' · 右键调整状态或刊页';
+      node.title=text;node.setAttribute('aria-label',text);
+      const elapsed=$('.ln-time',node);
+      if(elapsed)elapsed.textContent=dwell.label(n);
+      const badge=$('.pa-badge',node);
+      if(badge)badge.textContent=printed?PageAtlas.label(digest,n):tag==='deep'?(manual?'精读':'长读'):tag==='skim'?'浏览':'未读';
+    }
+    pane.addEventListener('coveragechange',coverage);
+    pane.addEventListener('atlaschange',coverage);
     const emptyRow=()=>({marks:[],figures:0,questions:0,colors:new Set()});
     function rebuild(){
       if(!doc)return;
@@ -53,7 +79,7 @@ const ThumbStrip=(()=>{
       filter.replaceChildren(...Object.keys(filters).map(k=>new Option((names[k]?LinkDesk.label(k):filters[k])+' · '+(counts[k]||0),k)));
       filter.value=key;
       markNav?.update(digest,doc.numPages);
-      distribution();applyFilter(false);
+      distribution();applyFilter(false);coverage();
     }
     async function loadFlags(){
       if(!digest||temporary)return;
@@ -82,8 +108,9 @@ const ThumbStrip=(()=>{
       const badge=(info?.questions?'<b class="tm-ask">?</b>':'')+(info?.figures?'<b class="tm-figure">'+figure+'</b>':'');
       const dots=info?Array.from(info.colors,k=>`<i style="background:${colors[k]}"></i>`).join(''):'';
       node.dataset.page=n;
-      node.innerHTML=`<span class="tm-paper"><canvas></canvas><span class="tm-badges">${badge}</span></span>
+      node.innerHTML=`<span class="tm-paper"><canvas></canvas>${dwell?'<span class="pa-badge"></span>':''}<span class="tm-badges">${badge}</span></span>
         <span class="tm-caption"><strong>${n}</strong>${dwell?`<small class="ln-time">${dwell.label(n)}</small>`:''}${dots}${info?.marks.length?'<span>'+info.marks.length+'</span>':''}</span>`;
+      stamp(node,n);
     }
     // Scale saved highlights into the thumbnail's own bitmap, never the reader canvas.
     function paint(canvas,n){
@@ -160,6 +187,7 @@ const ThumbStrip=(()=>{
           b=document.createElement('button');b.type='button';b.className='pdf-thumb';
           b.style.top=i*step+'px';b.title=caption(n);b.setAttribute('aria-label',b.title);
           b.onclick=()=>jump(n);preview(b,n);
+          if(dwell)b.oncontextmenu=e=>{e.preventDefault();pane.pageSettings?.(n);};
           track.insertBefore(b,items.get(i+1)||null);items.set(i,b);
         }
         b.classList.toggle('chosen',n===selected);
@@ -188,7 +216,8 @@ const ThumbStrip=(()=>{
     function applyFilter(follow=true){
       empty();
       const key=filter.value;
-      filtered=key==='all'?null:Array.from(byPage).filter(([,v])=>
+      filtered=key==='all'?null:['deep','unseen','skim'].includes(key)?
+        Array.from({length:doc.numPages},(_,i)=>i+1).filter(n=>dwell.status(n)===key):Array.from(byPage).filter(([,v])=>
         key==='marks'?v.marks.length:v[key]||v.colors.has(key)).map(([n])=>n).sort((a,b)=>a-b);
       track.style.height=total()*step+'px';
       $('.tm-empty',list).hidden=!!total();
@@ -286,6 +315,8 @@ const ThumbStrip=(()=>{
     function close(){
       reset();resize.disconnect();markNav?.close();
       pane.removeEventListener('thumbmarks',rebuild);
+      pane.removeEventListener('coveragechange',coverage);
+      pane.removeEventListener('atlaschange',coverage);
       document.removeEventListener('thumbfigures',figureSaved);
       seek.remove();
     }

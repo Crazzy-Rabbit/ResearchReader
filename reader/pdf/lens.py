@@ -18,6 +18,8 @@ def init(db):
         id TEXT PRIMARY KEY, digest TEXT NOT NULL, page INTEGER NOT NULL,
         last_page INTEGER NOT NULL, quote TEXT NOT NULL, rects TEXT NOT NULL,
         created TEXT NOT NULL, UNIQUE(digest,page,quote,rects))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS page_atlas(
+        digest TEXT PRIMARY KEY, revision INTEGER NOT NULL, ranges TEXT NOT NULL, overrides TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS lens_dwell(
         digest TEXT NOT NULL, page INTEGER NOT NULL, seconds INTEGER NOT NULL,
         PRIMARY KEY(digest,page))""")
@@ -105,6 +107,46 @@ def clips(db):
         WHERE f.trashed='' AND p.trashed='' ORDER BY c.rowid""")]
 
 
+def atlas(db,digest,path,b):
+    row=db.execute("SELECT revision,ranges,overrides FROM page_atlas WHERE digest=?",(digest,)).fetchone()
+    rev,ranges,states=(row[0],json.loads(row[1]),json.loads(row[2])) if row else (0,[],{})
+    if b['op']=='atlas-save':
+        if rev!=b.get('revision'):
+            raise s.Conflict('另一处已更新页码或阅读状态，请重新打开后核对。')
+        with pdfengine.open(path) as doc:
+            total=len(doc)
+        page=b.get('page')
+        if type(page)!=int or not 1<=page<=total:
+            raise ValueError('页码超出原文范围。')
+        if 'state' in b:
+            status=b['state']
+            if status not in ('skim','deep','unseen','auto'):
+                raise ValueError('请选择页面状态。')
+            if status=='auto':states.pop(str(page),None)
+            else:states[str(page)]=status
+        else:
+            replace=b.get('replace',page)
+            if type(replace)!=int or not 1<=replace<=total:
+                raise ValueError('请核对要调整的刊页范围。')
+            ranges=[x for x in ranges if x['page']!=replace]
+            if not b.get('remove'):
+                label=b.get('label')
+                end=b.get('end')
+                if (type(end)!=int or not page<=end<=total or not isinstance(label,str)
+                        or not re.fullmatch(r'[A-Za-z]{0,5}[-.]?[0-9]{1,7}',label,re.ASCII)
+                        or not label[0].isalnum()):
+                    raise ValueError('请核对 PDF 页码范围和刊页，例如 1356 或 S1。')
+                if any(x['page']<=end and x['end']>=page for x in ranges):
+                    raise ValueError('和现有页码范围重叠，请先编辑已有范围。')
+                ranges.append(dict(page=page,end=end,label=label))
+                ranges.sort(key=lambda x:x['page'])
+        rev+=1
+        db.execute("""INSERT INTO page_atlas VALUES(?,?,?,?) ON CONFLICT(digest) DO UPDATE SET
+            revision=excluded.revision,ranges=excluded.ranges,overrides=excluded.overrides""",
+            (digest,rev,json.dumps(ranges),json.dumps(states)))
+    return dict(revision=rev,ranges=ranges,overrides=states)
+
+
 def register(app):
     @app.post('/api/lens')
     def lens():
@@ -112,7 +154,7 @@ def register(app):
         op=b.get('op')
         digest=b.get('digest','')
         with s.connect() as db:
-            if op in ('add','remove','time'):db.execute('BEGIN IMMEDIATE')
+            if op in ('add','remove','time','atlas-save'):db.execute('BEGIN IMMEDIATE')
             s.check_epoch(db,b)
             if op=='remove':
                 db.execute('DELETE FROM lens_clips WHERE id=?',(b['id'],))
@@ -121,6 +163,8 @@ def register(app):
                 WHERE f.digest=? AND f.digest!='' AND f.trashed='' AND p.trashed=''""",(digest,)).fetchone()
             if not file or Path(file['pdf']).name!=file['pdf']:raise ValueError('该文献已变更，请重新打开。')
             path=s.PDF/file['pdf']
+            if op in ('atlas','atlas-save'):
+                return jsonify(atlas(db,digest,path,b))
             if op=='add':
                 quote=b.get('quote','').strip()
                 n,_,_,rects,_,_=_values(dict(page=b.get('page'),style='highlight',tint='yellow',

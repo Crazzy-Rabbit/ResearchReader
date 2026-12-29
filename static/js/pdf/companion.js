@@ -31,7 +31,7 @@ const PDFCompanion=(()=>{
     const listen=(el,event,fn)=>el.addEventListener(event,fn,{signal:abort.signal,passive:true});
     let card,timer,leave,seq=0,spot;
     const blocked=()=>!on(hoverKey)||!modal.open||!view.isConnected||document.hidden||
-      !!view.dataset.ink||view.classList.contains('over-figure')||!window.getSelection()?.isCollapsed||$('.eq-peek:not([hidden]),.xr-tip,.mark-popup:not([hidden])',pane)||
+      !!view.dataset.ink||view.classList.contains('over-figure')||!window.getSelection()?.isCollapsed||$('.eq-peek:not([hidden]),.xr-tip,.xr-peek:not(.kept),.sy-panel,.mark-popup:not([hidden])',pane)||
       $('dialog[open]:not(#modal)');
     function clear(){
       clearTimeout(timer);clearTimeout(leave);leave=null;seq++;card?.remove();card=spot=null;
@@ -48,26 +48,36 @@ const PDFCompanion=(()=>{
       try{
         const {item}=await api('symbols/'+r.id,{epoch,op:'hint',digest:file.digest,
           partner,symbol:hit.token,page:hit.page});
-        if(!item||blocked()||seq!==serial||!hit.node.isConnected||activeFile()!==file)return;
-        const other=r.files.find(f=>f.digest===item.digest);
-        const name=item.digest===r.digest?'正文':other?.edition_name||other?.alias||'附件';
+        if(blocked()||seq!==serial||!hit.node.isConnected||activeFile()!==file)return;
+        if(!item&&!/[=∼∝±∈≈≡∑∫∇∂]/.test(hit.node.data))return;
+        const other=item&&r.files.find(f=>f.digest===item.digest);
+        const name=item?.digest===r.digest?'正文':other?.edition_name||other?.alias||'附件';
         spot=hit.rect;
         card=document.createElement('section');
         card.className='cp-symbol';card.setAttribute('aria-label','符号释义');
-        card.innerHTML=`<div class="cp-symbol-head"><strong>${esc(hit.token)}</strong><span>${item.confirmed?'已关联定义':'定义候选'}</span>
+        card.innerHTML=!item?`<div class="cp-symbol-head"><strong>${esc(hit.token)}</strong><button class="plain" data-hint-track>追踪符号</button><button class="plain" data-hint-all>文内速查</button><button class="plain" data-hint-hide aria-label="关闭">${icon('close')}</button></div>`:`<div class="cp-symbol-head"><strong>${esc(hit.token)}</strong><span>${item.confirmed?'已关联定义':'定义候选'}</span>
           <button class="plain" data-hint-hide aria-label="关闭释义">${icon('close')}</button></div>
           <p></p><div class="cp-symbol-foot"><button class="plain" data-hint-go></button>
-          <button class="plain" data-hint-all>${item.count>1?'更多定义':'文内速查'}</button></div>`;
-        $('p',card).textContent=item.text;
-        const go=$('[data-hint-go]',card);
-        go.textContent=name+' · 第 '+item.page+' 页';go.title='定位原文';
-        go.onclick=()=>{
+          <button class="plain" data-hint-track>追踪</button><button class="plain" data-hint-all>${item.count>1?'更多定义':'文内速查'}</button></div>`;
+        if(item){
+          $('p',card).textContent=item.text;
+          const go=$('[data-hint-go]',card);
+          go.textContent=name+' · 第 '+item.page+' 页';go.title='定位原文';
+          go.onclick=()=>{
+            clear();
+            if(!view.isConnected||activeFile()!==file)return;
+            if(file.digest===r.digest&&item.digest!==file.digest&&!modal.classList.contains('pair')){
+              const target={page:item.page,digest:item.digest,proof:[item.rect],dy:Math.max(0,item.rect[1]-.16)};
+              openSupplement(r.id,item.digest,pane.snapshot(),target);
+            }else jump({page:item.page,rect:item.rect,digest:item.digest},true);
+          };
+        }
+        $('[data-hint-track]',card).onclick=()=>{
           clear();
-          if(!view.isConnected||activeFile()!==file)return;
-          if(file.digest===r.digest&&item.digest!==file.digest&&!modal.classList.contains('pair')){
-            const target={page:item.page,digest:item.digest,proof:[item.rect],dy:Math.max(0,item.rect[1]-.16)};
-            openSupplement(r.id,item.digest,pane.snapshot(),target);
-          }else jump({page:item.page,rect:item.rect,digest:item.digest},true);
+          if(!hit.node.isConnected||file!==activeFile())return;
+          const box=hit.node.parentElement.closest('.sheet').getBoundingClientRect();
+          SymbolTrack.open(pane,r,file,jump,hit.token,{page:hit.page,
+            rect:[(hit.rect.left-box.left)/box.width,(hit.rect.top-box.top)/box.height]});
         };
         $('[data-hint-all]',card).onclick=()=>{clear();Lens.lookup(pane,hit.token);};
         $('[data-hint-hide]',card).onclick=clear;
@@ -91,6 +101,7 @@ const PDFCompanion=(()=>{
       if(!e.target.closest('.textLayer'))return;
       timer=setTimeout(()=>reveal(x,y,serial),490);
     });
+    listen(pane,'xrhover',e=>{if(e.detail)clear();});
     listen(view,'pointerleave',depart);
     listen(view,'scroll',clear);
     listen(modal,'pointerdown',e=>{if(!card?.contains(e.target))clear();});

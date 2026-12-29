@@ -235,6 +235,7 @@ function attachReader(pane,r,source=null){
     if(pane.classList.contains('other-reader'))node.id+='-other'+(pane.dataset.region||'');
   }
   const folio=parts.folio;
+  const atlas=PageAtlas.bind(pane,folio,parts.total,()=>current,jump,ink.notify);
   const tools=$('.controls',pane);
   const layoutBtn=document.createElement('button');
   layoutBtn.type='button';layoutBtn.dataset.layoutMenu='';layoutBtn.title='阅读设置 · 双页、纸张和笔记排版';
@@ -256,7 +257,7 @@ function attachReader(pane,r,source=null){
     ink.reset();arrange();
     if(anchor?.dy>.025)restoreOffset({...anchor,dx:null});
     schedule();StudioTabs.persist();
-  });
+  },jump);
   function storeView(){
     if(copy||!file)return;
     localStorage.setItem('pdfview.'+file.digest,JSON.stringify(prefs));
@@ -318,6 +319,7 @@ function attachReader(pane,r,source=null){
     }
     current=n;utils.current(n);
     if(document.activeElement!==folio)folio.value=n;
+    atlas.show(n);
     schedule();
   }
   const rowStart=n=>n-(n-1)%spread();
@@ -343,6 +345,7 @@ function attachReader(pane,r,source=null){
       prefs.columnSide=side;columns.paint();
       dest.pendingOffset=null;
       container.style.setProperty('--leaf',dest.style.width);
+      if(columns.mode()==='auto'&&n===current&&container.adaptiveBlocks(n))zoomAt(null);
       columns.home(dest);
     }else{
       container.scrollTop=dest.offsetTop-10;
@@ -355,6 +358,7 @@ function attachReader(pane,r,source=null){
   }
   function turn(direction){
     if(!doc)return;
+    if(columns.step(direction,current,doc.numPages,jump))return;
     if(columns.mode()==='column'){
       const index=(current-1)*2+columns.side()+direction;
       if(index>=0&&index<doc.numPages*2)jump(1+Math.floor(index/2),true,index%2);
@@ -369,7 +373,7 @@ function attachReader(pane,r,source=null){
     const sheet=e.target.closest('.sheet');
     if(sheet&&spread()===2)remember(+sheet.dataset.n);
   });
-  folio.onchange=()=>jump(folio.value);
+  folio.onchange=()=>atlas.input(folio.value);
   folio.onkeydown=e=>{if(e.key==='Enter')folio.blur();};
   pane.turn=turn;
   let lastMotion=0;
@@ -537,6 +541,7 @@ function attachReader(pane,r,source=null){
         await columns.measure(pg);
         if(!alive()||current!==pg.pageNumber||el.hidden)return;
         item.measured=true;
+        columns.seek(pg.pageNumber,el.pendingOffset);
         const w=fittedWidth(container.clientWidth-24,current);
         container.style.setProperty('--leaf',w+'px');
         el.style.width=w+'px';
@@ -775,7 +780,8 @@ function attachReader(pane,r,source=null){
   async function openFile(targetPage,query='',position=null){
     $('.bp-note',pane)?.remove();
     checkpoint();lastLocation=null;clearTimeout(zoomTimer);cancelAnimationFrame(zoomFrame);zoomGoal=null;
-    ink.reset();utils.reset();
+    pane.dispatchEvent(new Event('documentreset'));
+    atlas.reset();ink.reset();utils.reset();
     const turn=++session;
     wipe();releaseDocument();doc=initial=null;
     file=files[parts['edition'].value];
@@ -810,6 +816,7 @@ function attachReader(pane,r,source=null){
         container.scrollLeft=sheet.offsetLeft+box[0]*sheet.offsetWidth-container.clientWidth*.15;
         if(columns.active())sheet.pendingOffset=pane.snapshot();
       }
+      atlas.open(doc,file.digest);
       utils.ready(query,!!source?.fromResults);
       if(restore?.findScope)pane.applyScope(restore.findScope);
       ReadingStop.show(pane);
@@ -825,7 +832,7 @@ function attachReader(pane,r,source=null){
     document.removeEventListener('pointerup',selectionEnded,true);
     document.removeEventListener('pointercancel',selectionEnded,true);
     window.removeEventListener('pagehide',checkpoint);space.removeEventListener('readerclose',end);
-    loupe.close();utils.close();columns.close();ink.close();++session;resize.disconnect();clearTimeout(timer);
+    atlas.close();loupe.close();utils.close();columns.close();ink.close();++session;resize.disconnect();clearTimeout(timer);
     clearTimeout(zoomTimer);cancelAnimationFrame(zoomFrame);
     wipe();releaseDocument();doc=null;
     if(!copy)flush(String(r.id));

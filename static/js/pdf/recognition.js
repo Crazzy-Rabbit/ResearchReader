@@ -65,7 +65,7 @@ const LocalText=(()=>{
     };
     function extract(input){
       $('#desk-editor')?.showReadingNotes?.();
-      input.value+=(input.value?'\n\n':'')+field.value.trim()+' 〔'+code(src.fileId)+' · '+src.kind+' · 第 '+src.page+' 页〕';
+      input.value+=(input.value?'\n\n':'')+field.value.trim()+' 〔'+code(src.fileId)+' · '+src.kind+' · 第 '+src.page+' 页'+PageAtlas.suffix(src.digest,src.page)+'〕';
       input.dispatchEvent(new Event('input',{bubbles:true}));
       box.close();
       if(modal.classList.contains('focus-paper'))$('[data-focus-paper]',modal).click();

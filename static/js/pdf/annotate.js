@@ -2,7 +2,7 @@
 // Clipped images and quotations refer to their exact source document, including supplements.
 function sourceLink(src){
   if(!src.digest||!src.page)return '';
-  return `<button type="button" class="source-link" data-jump-file="${esc(src.digest)}" data-jump-page="${Number(src.page)}" title="回到原文">${esc(src.label||'正文')} · 第 ${Number(src.page)} 页 ↗</button>`;
+  return `<button type="button" class="source-link" data-jump-file="${esc(src.digest)}" data-jump-page="${Number(src.page)}" title="回到原文">${esc(src.label||'正文')} · 第 ${Number(src.page)} 页${PageAtlas.suffix(src.digest,src.page)} ↗</button>`;
 }
 function bindExcerptLinks(form,id){
   const r=record(id), files=[r,...r.files],space=form.closest('.workspace');
@@ -12,7 +12,7 @@ function bindExcerptLinks(form,id){
     input.closest('label').after(links);
     const renderLinks=()=>{
       const displayed=new Map();
-      for(const match of input.value.matchAll(/〔L(\d+) · (正文|补充材料|其他版本) · 第 (\d+) 页〕/g)){
+      for(const match of input.value.matchAll(/〔L(\d+) · (正文|补充材料|其他版本) · 第 (\d+) 页(?: · 刊页 [^〕\n]+)?〕/g)){
         const file=files.find(f=>f.id===+match[1]);
         if(!file)continue;
         const page=+match[3],link=sourceLink({digest:file.digest,label:file.edition_name||match[2],page});
@@ -67,7 +67,7 @@ function initAnnotations(container,r,files,activeFile,getDoc){
     if(delay)timer=setTimeout(()=>tip.hidden=true,delay);
   }
   function reset(){
-    ++selectionRun;
+    ++selectionRun;delete container.excerptForCopy;
     dragged?.overlay.remove();dragged=null;
     mode='';delete container.dataset.ink;
     clip.setAttribute('aria-pressed','false');draw.setAttribute('aria-pressed','false');
@@ -190,7 +190,7 @@ function initAnnotations(container,r,files,activeFile,getDoc){
   function editMark(source){
     const m={...source};
     const f=files.find(file=>file.digest===m.digest);
-    showPanel(`${esc(label(f))} · 第 ${m.page}${m.pages?'–'+m.last:''} 页`,`
+    showPanel(`${esc(label(f))} · 第 ${m.page}${m.pages?'–'+m.last:''} 页${PageAtlas.suffix(m.digest,m.page)}`,`
       ${m.quote?`<blockquote>${esc(m.quote)}</blockquote>`:''}
       <div class="ink-appearance">${palette()}${m.style==='line'?'':`<button data-style="highlight">高亮</button><button data-style="underline">下划线</button>`}</div>
       <div class="mb-purpose"></div>
@@ -215,7 +215,7 @@ function initAnnotations(container,r,files,activeFile,getDoc){
     showPanel('批注与标记','<button class="plain" data-mb-settings>高亮设置</button>'+(marks.map((m,i)=>{
       const f=files.find(file=>file.digest===m.digest);
       const info=f===r?'正文':label(f)+' '+files.indexOf(f);
-      return `<div class="mark-row"><button data-goto="${i}"><span><i data-tint="${m.tint}"></i>${esc(book.meaning(m.tint))} · ${esc(info)} · 第 ${m.page} 页</span>
+      return `<div class="mark-row"><button data-goto="${i}"><span><i data-tint="${m.tint}"></i>${esc(book.meaning(m.tint))} · ${esc(info)} · 第 ${m.page} 页${PageAtlas.suffix(m.digest,m.page)}</span>
         <strong>${esc(m.quote||'画线')}</strong>${m.note?`<em>${esc(m.note)}</em>`:''}</button><button class="plain" data-mb-pair="${i}" title="加入对比笔记">${icon('plus')}</button><button class="plain" data-modify="${i}">编辑</button></div>`;
     }).join('')||'<div class="mark-empty">选中正文即可高亮、加下划线或批注。<br>扫描版 PDF 可以使用画线或框选工具。</div>'));
     $('[data-mb-settings]',panel).onclick=book.settings;
@@ -240,7 +240,7 @@ function initAnnotations(container,r,files,activeFile,getDoc){
     // Reuse existing source markers, keeping the complete passage together and
     // letting each page link independently navigate back to the original.
     const excerpt=()=>source.quote+' '+(source.pages||[source]).map(p=>
-      `〔${code(f.id)} · ${label(f)} · 第 ${p.page} 页〕`).join(' ');
+      `〔${code(f.id)} · ${label(f)} · 第 ${p.page} 页${PageAtlas.suffix(f.digest,p.page)}〕`).join(' ');
     const bookmark=()=>{
       reset();
       editFigure({paper:r.id,page:source.page,digest:f.digest,rects:source.rects},shot,()=>{workspace.markBook?.loadFigures();notify('已保存到知识摘录 · 图表收藏');});
@@ -298,7 +298,7 @@ function initAnnotations(container,r,files,activeFile,getDoc){
   function actions(quote,src,x,y,multi=false){
     const tool=(action,title,iconText,caption='')=>`<button type="button" ${action} title="${title}" aria-label="${title}">${iconText}${caption}</button>`;
     const copy=tool(multi?'data-multi-copy':'data-quick-copy',multi?'复制跨页文字':'复制所选文字',icon('copy'),multi?'复制跨页':'');
-    const tools=copy+tool('data-quick-pdf','在当前 PDF 搜索',icon('lens'))+
+    const tools=copy+tool('data-xf-preview','对比原文换行与整理后的段落','','摘录预览')+tool('data-quick-pdf','在当前 PDF 搜索',icon('lens'))+
       tool('data-quick-all','在全库搜索',icon('library'),'全库')+
       tool('data-lookup-lex','查看其他原文与方法卡',icon('journal'),quote.length<=64?'':'术语')+
       (quote.length<=64?tool('data-eq-symbol','文内缩写与符号速查 · Alt + Q','','速查'):'')+
@@ -343,22 +343,35 @@ function initAnnotations(container,r,files,activeFile,getDoc){
   }
   // Restrict each range to actual glyphs. The browser's full range can also
   // include the entire intervening canvas, link buttons and annotation layers.
-  function selectedPage(range,sheet){
+  function selectedPage(range,sheet,multi){
     const layer=$('.textLayer',sheet);
     if(!layer||!range.intersectsNode(layer))return;
-    const b=sheet.getBoundingClientRect(),rects=[],span=document.createRange();
+    const b=sheet.getBoundingClientRect(),rects=[],pieces=[],margins=[],span=document.createRange();
     const chars=document.createTreeWalker(layer,NodeFilter.SHOW_TEXT);
     while(chars.nextNode()){
       const node=chars.currentNode;
-      if(!range.intersectsNode(node)||!node.length)continue;
+      if(!node.length)continue;
+      if(!range.intersectsNode(node)){
+        // Unselected running heads on the first/last page help identify a
+        // duplicate at the page break, without including them in the excerpt.
+        if(multi){
+          span.selectNodeContents(node);
+          const rec=span.getBoundingClientRect(),cy=((rec.top+rec.bottom)/2-b.top)/b.height;
+          if((cy<.078||cy>.92)&&rec.height>.5)margins.push({text:node.data,cy,h:rec.height/b.height,
+            x:(rec.left-b.left)/b.height,end:(rec.right-b.left)/b.height});
+        }
+        continue;
+      }
       span.setStart(node,node===range.startContainer?range.startOffset:0);
       span.setEnd(node,node===range.endContainer?range.endOffset:node.length);
       if(span.collapsed)continue;
+      let included=false;
       for(const rect of span.getClientRects()){
         if(rect.width<.5||rect.height<.5)continue;
         const coords=[clamp((rect.left-b.left)/b.width),clamp((rect.top-b.top)/b.height),
           clamp((rect.right-b.left)/b.width),clamp((rect.bottom-b.top)/b.height)];
         if(coords[2]<=coords[0]||coords[3]<=coords[1])continue;
+        if(!included){pieces.push([node.data.slice(span.startOffset,span.endOffset),coords.slice()]);included=true;}
         const prev=rects.at(-1);
         if(prev&&Math.abs(prev[1]-coords[1])*b.height<1&&Math.abs(prev[3]-coords[3])*b.height<1&&
            Math.abs(prev[2]-coords[0])*b.width<1.5)prev[2]=Math.max(prev[2],coords[2]);
@@ -373,7 +386,10 @@ function initAnnotations(container,r,files,activeFile,getDoc){
     const fragment=part.cloneContents();
     for(const br of fragment.querySelectorAll('br'))br.replaceWith('\n');
     const quote=fragment.textContent.trim();
-    if(quote)return {page:+sheet.dataset.n,rects,quote};
+    if(!quote)return;
+    const page=+sheet.dataset.n;
+    const blocks=pieces.length>1?(container.adaptiveBlocks?.(page)||(typeof AutoColumn!=='undefined'&&AutoColumn.fromLayer(sheet)) || null):null;
+    return {page,rects,quote,runs:{...ExcerptFlow.pageRuns(pieces,b,blocks,margins),fallback:quote}};
   }
   function selected(e){
     const sel=window.getSelection();
@@ -400,34 +416,46 @@ function initAnnotations(container,r,files,activeFile,getDoc){
       }
       const pages=[];
       for(let n=start;n<=end;n++){
-        const page=selectedPage(range,container.children[n-1]);
+        const page=selectedPage(range,container.children[n-1],start!==end);
         if(page)pages.push(page);
       }
       if(!pages.length)return;
-      const quote=PaperColumns.clean(pages.map(p=>p.quote).join('\n'));
-      for(const p of pages)p.quote=PaperColumns.clean(p.quote);
+      const variants=ExcerptFlow.prepare(pages.map(p=>p.runs)),format=ExcerptFlow.preferred();
+      const quote=variants[format];
+      container.excerptForCopy=other=>{
+        if(range.compareBoundaryPoints(Range.START_TO_START,other)||range.compareBoundaryPoints(Range.END_TO_END,other))return '';
+        return variants[ExcerptFlow.preferred()];
+      };
+      for(const [i,p] of pages.entries()){
+        p.quote=variants.perPage[i][format];delete p.runs;
+      }
       const m={digest,...pages[0],quote,style:'highlight',tint:'yellow',note:''};
       if(pages.length>1){m.pages=pages;m.last=pages.at(-1).page;}
       const bounds=(sel.focusNode===range.startContainer?first:last).getBoundingClientRect();
       const x=e.clientX||bounds.left+bounds.width/2,y=e.clientY||Math.max(bounds.top,container.getBoundingClientRect().top+54);
-      showSelection(m,x,y);
+      showSelection(m,x,y,variants);
     }
     finish().catch(()=>{if(!disposed&&token===selectionRun)notify('当前选区暂时无法标注，请重新选择文字。');});
     return true;
   }
-  function showSelection(m,x,y){
+  function showSelection(m,x,y,variants){
     actions(m.quote,m,x,y,!!m.pages);
     $$('[data-tint]',popup).forEach(b=>b.onclick=()=>save({...m,tint:b.dataset.tint}));
     $('[data-underline]',popup).onclick=()=>save({...m,style:'underline',tint:'blue'});
     $('[data-annotate]',popup).onclick=()=>editMark(m);
     $('[data-excerpt]',popup).onclick=()=>chooseField(m,x,y);
+    $('[data-xf-preview]',popup).onclick=()=>{
+      ExcerptFlow.preview(m,variants,()=>{
+        reset();window.getSelection()?.removeAllRanges();notify('已复制摘录');
+      },quote=>chooseField({...m,quote},x,y));
+    };
     if(!m.pages)$('[data-proof-clip]',popup).onclick=()=>{reset();Trace.send(r,m);};
   }
   // Keep the current text selection visible when the floating toolbar takes a click.
   popup.onmousedown=e=>e.preventDefault();
   container.addEventListener('keyup',e=>{if(e.shiftKey||e.key==='Shift')selected(e);});
   container.addEventListener('pointerdown',e=>{
-    ++selectionRun;
+    ++selectionRun;delete container.excerptForCopy;
     popup.hidden=true;
     if(e.button!==0||!mode||dragged)return;
     const sheet=e.target.closest('.sheet');
