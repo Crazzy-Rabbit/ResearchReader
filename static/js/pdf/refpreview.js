@@ -122,6 +122,7 @@ const RefPreview=(()=>{
         <div class="xp-scroll"><div class="xp-frame"></div><div class="xp-source"></div></div>
         <footer><small></small><span class="xp-count"></span>
         ${list.length>1?'<button data-peek-prev aria-label="上一处">‹</button><button data-peek-next aria-label="下一处">›</button>':''}
+        ${b.xr.eq||/^[FT]\d/.test(b.xr.key||'')?'<button data-peek-context>上下文</button>':''}
         <button data-peek-jump>前往原文</button></footer>`;
       const frame=$('.xp-frame',node),source=$('.xp-source',node);
       const header=$('header',node),title=$('strong',header),pos=b.getBoundingClientRect(),host=pane.getBoundingClientRect();
@@ -170,6 +171,13 @@ const RefPreview=(()=>{
           btn.textContent=frame.hidden?'原图':'文字';place();return;
         }
         if('peekJump' in d){const point=list[current];close();jump(point,true);return;}
+        if('peekContext' in d){
+          const point=list[current],kind=b.xr.eq?'E':b.xr.key[0];
+          const number=b.xr.eq||b.xr.key.slice(1);
+          close();
+          Around.open(r,{...point,kind,number,group:b.xr.supplement||'main',name:b.xr.raw},hit=>jump(hit,true));
+          return;
+        }
         if('cited' in d){close();follow(btn);return;}
         if('peekNext' in d||'peekPrev' in d){current=(current+('peekNext' in d?1:-1)+list.length)%list.length;update();}
       };

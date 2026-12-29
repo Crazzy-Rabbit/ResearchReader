@@ -59,7 +59,7 @@ const PaperColumns=(()=>{
     }
     return {left,right,top:Math.max(0,Math.min(y0/h-.012,.19)),bottom:Math.min(1,Math.max(y1/h+.014,.81)),mid};
   }
-  function bind(pane,container,parts,apply,jump){
+  function bind(pane,container,parts,apply,jump,getDoc){
     const prefs=pane.prefs;
     const button=document.createElement('button');
     button.type='button';button.dataset.columnsMenu='';
@@ -74,7 +74,15 @@ const PaperColumns=(()=>{
       mode()==='column'&&prefs.columnSide===1?1:0;
     const blocks=n=>pages.get(n)?.blocks||null;
     container.adaptiveBlocks=blocks;
-    const names={left:'左栏',right:'右栏',full:'通栏'};
+    const names={left:'左栏',right:'右栏',full:'通栏',region:'自定'};
+    const regions=ReadRegions.bind(pane,getDoc,(n,custom,own)=>{
+      const b=pages.get(n);
+      if(b)b.blocks=custom||b.auto;
+      if(own||adaptive()&&pane.snapshot()?.page===n){
+        apply('auto',0);
+        if(own)container.focus({preventScroll:true});
+      }
+    });
     // Use 95 only until the preceding page has been measured.
     function step(direction,n,total,go){
       if(!adaptive())return false;
@@ -125,7 +133,8 @@ const PaperColumns=(()=>{
       if(pos?.dy!=null&&pos.prefs?.columnMode!=='auto'){
         const y=Math.min(1,Math.max(0,pos.dy+.017));
         const at=list.findIndex(b=>b.top<=y&&b.bottom>=y&&
-          (b.kind==='full'||(b.kind==='right')===Boolean(pos.dx>.32||pos.prefs?.columnSide===1)));
+          (b.kind==='region'?(pos.dx==null||b.left<=pos.dx+.08&&b.right>=pos.dx):
+            b.kind==='full'||(b.kind==='right')===Boolean(pos.dx>.32||pos.prefs?.columnSide===1)));
         if(at>=0)i=at;
       }
       prefs.columnSide=i;
@@ -133,7 +142,7 @@ const PaperColumns=(()=>{
     function paint(n){
       const column=mode()==='column',list=adaptive()&&blocks(n||+parts.folio.value);
       const part=list?.[side()];
-      const label=adaptive()?(part?(list.length===1?'整页':names[part.kind]):'自适应'):column?(side()?'右栏':'左栏'):mode()==='crop'?'去边':'';
+      const label=part?.kind==='region'?'区 '+(side()+1):adaptive()?(part?(list.length===1?'整页':names[part.kind]):'自适应'):column?(side()?'右栏':'左栏'):mode()==='crop'?'去边':'';
       button.innerHTML=label||'<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M10 3v14M4.5 7h3M4.5 10h3M4.5 13h3M12.5 7h3M12.5 10h3M12.5 13h3"/></svg>';
       button.title=adaptive()?'自适应 · '+(part?(side()+1)+' / '+list.length+' · ':'')+'按 ← → 切换区域':column?label+' · 按 ← → 切换栏与页':'逐栏阅读与自动去白边';
       button.setAttribute('aria-pressed',String(active()));
@@ -146,6 +155,7 @@ const PaperColumns=(()=>{
       pop.className='reading-options pdf-columns';
       pop.setAttribute('popover','auto');
       pop.innerHTML='<h3>版面适配</h3><div class="ro-seg"><button data-column-mode="normal">普通</button><button data-column-mode="crop">去白边</button><button data-column-mode="column">逐栏阅读</button><button data-column-mode="auto">自适应</button></div>'+
+        '<button data-rg-edit>自定义阅读区域与顺序…</button>'+
         '<button data-trim>精调裁边与页眉页脚…</button>'+
         '<p>选「自适应」，滚到栏尾后继续滚动，或按 ← → 切换区域。遇到跨栏图表、标题或公式时，自动切回通栏。</p>'+
         '<label class="ro-check"><span>复制和摘录时默认整理段落</span><input type="checkbox" role="switch" data-clean-copy></label>'+
@@ -156,7 +166,7 @@ const PaperColumns=(()=>{
         const panel=document.createElement('div');
         panel.className='ac-areas';
         const note=document.createElement('span');
-        note.textContent=list.length===1?'本页按整页显示':'本页阅读顺序';
+        note.textContent=list[0]?.kind==='region'?'自定义阅读顺序':list.length===1?'本页按整页显示':'本页阅读顺序';
         panel.append(note);
         if(list.length>1){
           const choices=document.createElement('div');
@@ -172,6 +182,7 @@ const PaperColumns=(()=>{
         }
         $('.ro-seg',pop).after(panel);
       }
+      $('[data-rg-edit]',pop).onclick=()=>{pop.hidePopover();regions.edit();};
       $('[data-trim]',pop).onclick=()=>{pop.hidePopover();trim();};
       for(const b of pop.querySelectorAll('[data-column-mode]')){
         b.setAttribute('aria-pressed',String(b.dataset.columnMode===(mode()||'normal')));
@@ -195,7 +206,10 @@ const PaperColumns=(()=>{
         await pg.render({canvas,viewport}).promise;
         const pixels=canvas.getContext('2d').getImageData(0,0,w,h);
         const bounds=detect(pixels.data,w,h);
-        if(adaptive())bounds.blocks=await AutoColumn.measure(pg,pixels);
+        if(adaptive()){
+          const [manual,auto]=await Promise.all([regions.custom(n),AutoColumn.measure(pg,pixels)]);
+          bounds.auto=auto;bounds.blocks=manual||auto;
+        }
         cache.set(n,bounds);
       }catch{cache.set(n,{left:0,right:1,top:0,mid:.5,blocks:[{kind:'full',left:0,right:1,top:0,bottom:1}]});}
       finally{canvas.width=0;}
@@ -237,7 +251,10 @@ const PaperColumns=(()=>{
       if(adaptive()){
         const list=b.blocks;
         const part=list?.[Math.min(side(),list.length-1)];
-        if(part){
+        if(part?.kind==='region'){
+          left=part.left;right=part.right;top=part.top;bottom=part.bottom;
+          mid=(left+right)/2;
+        }else if(part){
           top=Math.max(top,part.top-.004);bottom=Math.min(bottom,part.bottom+.004);
           if(part.kind==='left'){mid=part.right;right=mid+.006;}
           if(part.kind==='right'){mid=part.left;left=mid-.006;}
@@ -260,6 +277,8 @@ const PaperColumns=(()=>{
         paint(n);
       }
       const f=frame(n);
+      if(el.dataset.autoPart==='region')
+        el.style.setProperty('--region-inset',[f.top,1-f.right,1-f.bottom,f.left].map(v=>100*v+'%').join(' '));
       el.style.clipPath=mode()==='crop'?`inset(${f.top*100}% ${(1-f.right)*100}% ${(1-f.bottom)*100}% ${f.left*100}%)`:'';
       container.scrollLeft=el.offsetLeft+el.offsetWidth*f.left-12;
       const top=el.offsetTop+el.offsetHeight*f.top-10;
@@ -275,8 +294,8 @@ const PaperColumns=(()=>{
     }
     document.addEventListener('copy',copy);
     paint();
-    return {paint,active,mode,side,measure,frame,home,step,seek,reset:()=>{pages=new Map();paint();},
-      close:()=>{container.removeEventListener('wheel',wheel);document.removeEventListener('copy',copy);}};
+    return {paint,active,mode,side,measure,frame,home,step,seek,reset:()=>{pages=new Map();regions.reset();paint();},
+      close:()=>{regions.close();container.removeEventListener('wheel',wheel);document.removeEventListener('copy',copy);}};
   }
   return {bind,selection,clean,detect};
 })();

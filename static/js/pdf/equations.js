@@ -98,6 +98,13 @@ const Equations=(()=>{
       button.title=pinned?'取消固定':'固定在阅读器上方，可拖动标题栏';
       place(card.offsetLeft,card.offsetTop);
     }
+    function contextJump(hit){
+      dismiss();
+      if(!pane.isConnected||epoch!==state.epoch)return;
+      if(hit.f?.kind==='补充材料'&&activeFile()?.digest===r.digest&&!modal.classList.contains('pair')){
+        openSupplement(r.id,hit.digest,pane.snapshot(),{digest:hit.digest,page:hit.page,proof:[hit.rect]});
+      }else jump(hit,true);
+    }
     async function sequence(){
       const file=activeFile();
       if(!file)return;
@@ -106,7 +113,7 @@ const Equations=(()=>{
         <div class="eq-direction" hidden><button class="plain" data-prev>← 上一行</button>
           <select aria-label="按页码和公式编号定位"></select><button class="plain" data-next>下一行 →</button></div>
         <div class="eq-flow">正在读取本机 PDF 的公式行…</div>
-        <footer><small></small><button class="primary" data-origin hidden>定位原文</button></footer>`);
+        <footer><small></small><button class="plain" data-eq-context hidden>上下文</button><button class="primary" data-origin hidden>定位原文</button></footer>`);
       d.classList.add('eq-sequence');
       const flow=$('.eq-flow',d),counter=$('footer small',d),select=$('select',d);
       let data;
@@ -116,7 +123,10 @@ const Equations=(()=>{
       const rows=data.items;
       if(!rows.length){flow.textContent='此文件未识别出独立公式行。对于图片或手绘公式，可框选原式，再点「固定公式」。';return;}
       const prev=$('[data-prev]',d),next=$('[data-next]',d),go=$('[data-origin]',d);
-      $('.eq-direction',d).hidden=go.hidden=false;
+      $('.eq-direction',d).hidden=go.hidden=$('[data-eq-context]',d).hidden=false;
+      $('[data-eq-context]',d).onclick=()=>Around.open(r,{...rows[active],digest:file.digest},hit=>{
+        d.close();contextJump(hit);
+      });
       const label=(x,i)=>`第 ${x.page} 页　${x.number?'式 ('+x.number+')':'第 '+(i+1)+' 行'}`;
       rows.forEach((x,i)=>select.add(new Option(label(x,i),i)));
       let active;
@@ -185,7 +195,7 @@ const Equations=(()=>{
         <button type="submit" class="plain">查找</button><button type="button" class="plain" data-eq-track>追踪符号</button><button type="button" class="plain" data-eq-all>全部公式</button></form>
         <label class="cp-hover-pref"><input type="checkbox" data-hover-toggle> 悬停符号显示原文定义</label>
         <div class="eq-status" role="status"></div><div class="eq-results"></div>
-        <div class="eq-bottom"><button class="plain" data-eq-go></button>
+        <div class="eq-bottom"><button class="plain" data-eq-context>上下文</button><button class="plain" data-eq-go></button>
         <button class="plain" data-eq-prev aria-label="上一条">${icon('left')}</button>
         <span></span><button class="plain" data-eq-next aria-label="下一条">${icon('right')}</button></div>`;
       pane.append(card);
@@ -207,6 +217,9 @@ const Equations=(()=>{
         open(m?{eq:norm(m[1])}:{symbol:raw});
       };
       q('[data-eq-pin]').onclick=()=>setPin(!pinned);
+      q('[data-eq-context]').onclick=()=>{
+        if(current)Around.open(r,current,contextJump);
+      };
       q('[data-eq-go]').onclick=()=>{
         if(!current)return;
         jump({page:current.page,digest:current.digest,rect:current.rect},true);
@@ -267,6 +280,7 @@ const Equations=(()=>{
         q('strong').textContent=(symbol?(item.likely?(n?'定义候选':'首处定义候选'):'相关段落'):crop?'框选原式':'公式 ('+item.number+')')+' · 第 '+item.page+' 页';
         q('[data-eq-pin]').disabled=false;
         q('.eq-bottom').hidden=false;
+        q('[data-eq-context]').hidden=!!symbol;
         q('.eq-bottom span').textContent=(n+1)+' / '+items.length;
         q('[data-eq-go]').textContent='查看原文';
         next.disabled=n>=items.length-1;prev.disabled=n===0;

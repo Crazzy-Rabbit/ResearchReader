@@ -143,12 +143,13 @@ const PDFSync=(()=>{
     checking=true;
     try{
       const next=await api('library-watch');
+      ChangeBox.badge(next.pending);
       if(version&&next.marks!==version.marks){
         for(const pane of $$('.workspace .reader',modal))await pane.pdfSync?.refresh();
       }
       if(version&&next.library!==version.library){
         refreshLibrary=true;
-        if(next.text)toast(next.text);
+        if(next.text&&next.pending===undefined)toast(next.text);
       }
       version=next;
       if(refreshLibrary&&!dirty.size&&!$('dialog[open]')&&!document.activeElement?.closest('input,textarea,select,[contenteditable]')){

@@ -1,11 +1,12 @@
 'use strict';
 
-function renderSupplement(id,rightDigest='',leftSource=null,rightSource=null,linked=false){
+function renderSupplement(id,rightDigest='',leftSource=null,rightSource=null,linked=false,supplements=[]){
   const r=record(id);
   if(!r?.pdf||!r.files.some(f=>f.pdf)){toast('请先为文献添加补充材料或其他 PDF 版本');return;}
   const files=[r,...r.files];
-  const right=r.files.find(f=>f.digest===(rightDigest||rightSource?.digest))||
-              r.files.find(f=>f.kind==='补充材料')||r.files[0];
+  const right=r.files.find(f=>f.pdf&&f.digest===(rightDigest||rightSource?.digest))||
+              r.files.find(f=>f.pdf&&supplements.some(p=>p?.digest===f.digest))||
+              r.files.find(f=>f.pdf&&f.kind==='补充材料')||r.files.find(f=>f.pdf);
   dialog('正文与附件 · '+(r.alias||r.title),`<div class="workspace">
     <div class="reader"></div>
     <div id="splitter" role="separator" tabindex="0" aria-label="调整分栏" aria-orientation="vertical"></div>
@@ -17,7 +18,8 @@ function renderSupplement(id,rightDigest='',leftSource=null,rightSource=null,lin
   const panes=$$('.reader',modal);
   const source=(target,s)=>s?.digest===target.digest&&s.page?s:Reading.anchor(target)||{digest:target.digest};
   attachReader(panes[0],r,source(r,leftSource));
-  attachReader(panes[1],r,source(right,rightSource));
+  const prior=supplements.find(p=>p?.digest===right.digest);
+  attachReader(panes[1],r,source(right,rightSource?.page?rightSource:prior));
   panes.forEach((pane,i)=>{
     const select=$('[data-part=edition]',pane),title=$('.pair-title',pane);
     const indicate=()=>{
@@ -36,6 +38,7 @@ function renderSupplement(id,rightDigest='',leftSource=null,rightSource=null,lin
   readerShell(true);
   PairPoints.mount($('.workspace',modal),r);
   Panes.link($('.workspace',modal),panes,linked);
+  SupplementTabs.mount($('.workspace',modal),panes[1],r,supplements);
   pairNotes(r.id,r.id);
 }
 

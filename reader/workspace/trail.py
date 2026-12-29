@@ -3,10 +3,11 @@ import json
 import sqlite3
 from flask import request,jsonify
 from reader import storage as s
-from reader.workspace import scenes
+from reader.workspace import scenes, reading_log
 
 
 def init(db):
+    reading_log.init(db)
     db.execute("""CREATE TABLE IF NOT EXISTS reading_trail(
        day TEXT, paper INTEGER, digest TEXT, page INTEGER, kind TEXT,
        tag TEXT, stamp TEXT NOT NULL, pos TEXT NOT NULL,
@@ -14,7 +15,8 @@ def init(db):
     db.execute("CREATE INDEX IF NOT EXISTS trail_order ON reading_trail(stamp DESC)")
 
 
-def record(db,paper,digest,page,kind,tag='',position=None):
+def record(db,paper,digest,page,kind,tag='',position=None,scene=None):
+    reading_log.record(db,paper,digest,page,kind,tag,position,scene)
     now=s.now_stamp()
     db.execute("""INSERT INTO reading_trail VALUES(?,?,?,?,?,?,?,?)
         ON CONFLICT(day,paper,digest,page,kind,tag)
@@ -65,7 +67,11 @@ def register(app):
                     raise ValueError('文献或附件已更换。')
                 tag=b.get('figure','')
                 if not isinstance(tag,str) or len(tag)>100:raise ValueError('无效的图表编号。')
-                record(db,paper,pos['digest'],pos['page'],'figure' if tag else 'read',tag,pos)
+                scene=None
+                if b.get('scene'):
+                    try:scene=scenes.tab(b['scene'])
+                    except (ValueError,TypeError,KeyError,AttributeError):scene=None
+                record(db,paper,pos['digest'],pos['page'],'figure' if tag else 'read',tag,pos,scene)
                 return jsonify(ok=True)
             stamp=s.epoch(db)
             # Retrieve only navigation metadata; check that each PDF still belongs to its paper.

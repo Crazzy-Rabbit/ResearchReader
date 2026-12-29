@@ -174,6 +174,7 @@ const Panes=(()=>{
       for(const k of ['pointerdown','wheel','keydown','focusin'])p.addEventListener(k,lead,{capture:true,passive:true});
       views[i].addEventListener('scroll',()=>{if(leader===i)schedule();},{passive:true});
       $('[data-part=edition]',p).addEventListener('change',()=>{leader=-1;delta=null;});
+      p.addEventListener('documentreset',()=>{leader=-1;delta=null;});
       p.addEventListener('pagejump',e=>{if(e.detail.manual)leader=i;if(i===leader)schedule();});
     });
     space.addEventListener('locationchange',()=>{if(space.linked&&delta===null)anchor();});

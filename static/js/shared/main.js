@@ -142,7 +142,9 @@ function warn(message){
 }
 function draftNav(){
   const editing=Object.keys(state.drafts).filter(k=>k!=='new' && hasDraft(k) && record(k));
-  $('#draft-nav').innerHTML=editing.length?`<div class="nav-label">继续编辑</div>${editing.map(k=>`<button class="plain" data-edit="${k}">${code(k)} · ${esc(record(k).alias||record(k).title)}</button>`).join('')}`:'';
+  $('#rail-drafts').hidden=!editing.length;
+  $('#rail-drafts summary').dataset.n=editing.length;
+  $('#draft-nav').innerHTML=editing.length?`${editing.map(k=>`<button class="plain" data-edit="${k}">${code(k)} · ${esc(record(k).alias||record(k).title)}</button>`).join('')}`:'';
 }
 Hierarchy.mount();
 let folder='', group=['pub','tree'].includes(localStorage.getItem('catalog.tab'))?localStorage.getItem('catalog.tab'):'topic';
@@ -181,6 +183,7 @@ function go(key,selected=''){
   if(!state)return;
   const saved=Atelier.change(key,selected);
   if(view!==key||folder!==selected){listPage=saved?.page||0;filters=saved?.filters||{};}
+  Rail.reveal(key,selected);
   folder=selected;
   view=key;
   window.scrollTo(0,0);
@@ -564,6 +567,7 @@ function library(){
     `${!folder&&!advanced?'<button id="leaf-temp" title="选择本地 PDF，临时打开，不自动入库">'+icon('folder')+'临时阅读</button><button id="lk-held" hidden></button><button id="batch-meta">'+icon('journal')+'补全书目</button>':''}<button id="sync" title="检查所有已选择的文献目录">${icon('sync')}同步文献</button>`+(folder?`<button id="scope-filter">${advanced?'精简视图':'在本类检索'}</button>`:'')+exportButtons());
   if($('#leaf-temp')){$('#leaf-temp').onclick=()=>Temporary.pick();LinkDesk.render();}
   if($('#batch-meta'))$('#batch-meta').onclick=webSettings;
+  ChangeBox.mount($('#sync'));
   $('#sync').onclick=()=>state.folders.roots.length?syncLibrary(true):FolderSetup.show();
   if(folder.startsWith('project:'))addRename();
   if(Hierarchy.custom(folder))Hierarchy.toolbar(folder);

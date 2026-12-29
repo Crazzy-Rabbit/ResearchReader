@@ -99,6 +99,10 @@ def migrate_times(db):
     hierarchy.init(db)
     from reader.pdf import lens
     lens.init(db)
+    from reader.pdf import regions
+    from reader.library import changes
+    regions.init(db)
+    changes.init(db)
     from reader.workspace import folio
     folio.init(db)
     from reader.workspace import topicqueue

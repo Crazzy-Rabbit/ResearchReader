@@ -52,7 +52,7 @@ const ExcerptFlow=(()=>{
   function pageRuns(pieces,bounds,blocks,margins=[]){
     const {width,height}=bounds;
     const stats={scripts:0,columns:0};
-    const split=blocks?.some(b=>b.kind==='right');
+    const split=blocks?.some(b=>b.kind==='right'||b.kind==='region');
     const groups=new Map();
     for(const [text,[x,y,u,v]] of pieces){
       const cy=(y+v)*.5,cx=(x+u)*.5;
@@ -70,7 +70,7 @@ const ExcerptFlow=(()=>{
     for(const key of [...groups.keys()].sort((a,b)=>a-b)){
       const band=lines(groups.get(key),stats);
       if(!band.length)continue;
-      if(split&&['left','right'].includes(blocks[key]?.kind))stats.columns++;
+      if(split&&['left','right','region'].includes(blocks[key]?.kind))stats.columns++;
       for(const [j,line] of band.entries()){
         const prev=band[j-1];
         line.paragraph=!!prev&&line.cy-prev.cy>Math.max(line.h,prev.h)*1.72;

@@ -106,7 +106,7 @@ const Atlas=(()=>{
         ${item.kind==='F'?`<div class="at-parts">
           ${['',...Object.keys(item.parts||{})].map(key=>`<button data-part-key="${key}" aria-pressed="${part===key}">${key||'整图'}</button>`).join('')}
           <button data-add-part>＋ 子图</button></div>`:''}
-        <div class="at-tasks"><button class="primary" data-atlas-origin>回到原文</button>
+        <div class="at-tasks"><button class="primary" data-atlas-origin>回到原文</button><button data-atlas-context>上下文</button>
         <button data-atlas-temp title="临时固定图表与图注，关闭阅读器即清除">临时固定</button>${panel?'<button data-part-star>收藏子图</button>':`<button data-atlas-pin title="悬浮在阅读器中，随阅读现场恢复">${icon('pin')}固定</button><button data-atlas-compare title="选择另一篇论文的图表">${icon('pair')}对比</button>`}</div>
         <div class="at-personal"></div>
         <p class="at-caption">${esc(panel?.caption||item.title.slice(item.name.length).replace(/^\s*[|.:：—–-]?\s*/,''))}</p>
@@ -114,6 +114,11 @@ const Atlas=(()=>{
           <span>${esc(file(x.f))} · 第 ${x.page} 页 ${icon('arrow')}</span>${esc(x.text)}</button>`).join(''):
           `<p class="at-help">${loaded<files.length?'正在查找文内引用…':'未找到编号匹配的段落。'}</p>`}`;
       q('[data-atlas-origin]').onclick=()=>follow(panel?{...item,rect:panel.box}:item);
+      q('[data-atlas-context]').onclick=()=>{
+        const [group,key]=item.label.split(':');
+        Around.open(r,{...source(item),rect:item.rect,kind:item.kind,group,number:key.slice(1),
+          name:item.name+part,caption:panel?.caption||item.title,image:imagePath(item,'image',part)},follow);
+      };
       for(const b of $$('[data-part-key]',box))b.onclick=()=>choosePart(b.dataset.partKey);
       if(item.kind==='F')q('[data-add-part]').onclick=()=>Floating.crop(r,item,choosePart,'');
       if(panel){

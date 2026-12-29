@@ -39,6 +39,8 @@ def keep_revision(f,path,sha):
         sources=[x for x in old['source'].splitlines() if x!=str(path)]
         db.execute('UPDATE papers SET source=? WHERE id=?',('\n'.join(sources) or path.name,f['id']))
         db.execute("UPDATE pdf_sources SET error='',actual=digest,stamp='' WHERE digest=?",(f['digest'],))
+        from reader.library import changes
+        changes.add(db,sha,'version',path.name)
     library_serial+=1
     message=f'L{root:03d} 已保留旧版，修改后的 PDF 已加入版本与附件。'
 
@@ -129,7 +131,9 @@ def run():
 def register(app):
     @app.get('/api/library-watch')
     def changes():
-        return jsonify(library=library_serial,marks=mirror.serial,text=message)
+        from reader.library import changes
+        with s.connect() as db:pending=changes.count(db)
+        return jsonify(library=library_serial,marks=mirror.serial,text=message,pending=pending)
 
     @app.post('/api/library-watch')
     def check():

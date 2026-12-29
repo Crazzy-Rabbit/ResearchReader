@@ -4,7 +4,9 @@ const Trail=(()=>{
   const labels={read:'正文与附件',figure:'图表',highlight:'新增高亮',mark:'新增标记',change:'修改批注',note:'笔记版本'};
   const send=(id,position,key,figure='')=>{
     if(state.epoch!==key||!position)return;
-    api('trail',{id,position,epoch:key,figure},false,true).catch(()=>{
+    if(Replay.playing())return;
+    const scene=figure?null:StudioTabs.capture();
+    api('trail',{id,position,epoch:key,figure,scene:scene?.id===id||scene?.other===id?scene:null},false,true).catch(()=>{
       if(state.epoch===key&&!send.warned){send.warned=true;toast('部分阅读足迹暂未写入本机，请检查本地连接。');}
     });
   };
@@ -26,12 +28,14 @@ const Trail=(()=>{
     const onHide=()=>{if(document.hidden){clearTimeout(timer);if(seen)save();}else schedule();};
     container.addEventListener('scroll',schedule,{passive:true});
     space.addEventListener('locationchange',schedule);
+    space.addEventListener('supplementchange',schedule);
     document.addEventListener('visibilitychange',onHide);
     const finish=()=>{
       clearTimeout(timer);
       container.removeEventListener('scroll',schedule);
       document.removeEventListener('visibilitychange',onHide);
       space.removeEventListener('locationchange',schedule);
+      space.removeEventListener('supplementchange',schedule);
       space.removeEventListener('readerclose',finish);pane.removeEventListener('readerclose',finish);
     };
     space.addEventListener('readerclose',finish);pane.addEventListener('readerclose',finish);
@@ -42,7 +46,8 @@ const Trail=(()=>{
   const names=x=>(x.sections||[]).map(k=>FindText.sections[k]||({application:'应用分析'})[k]).filter(Boolean);
   async function render(){
     if(epoch!==state.epoch){prefs={};epoch=state.epoch;}
-    heading('阅读足迹','按日期找回停留过的页面、图表、批注和笔记版本。');
+    heading('阅读足迹','按日期找回停留过的页面、图表、批注和笔记版本。','<button data-open-replay>'+icon('footprints')+'时间线回放</button>');
+    $('[data-open-replay]').onclick=()=>Replay.pick($('.tr-filters [name=day]')?.value||'');
     page.innerHTML=`<form class="tr-filters panel">
       <label>日期<input type="date" name="day"></label>
       <label>科研项目<select name="project"><option value="">全部项目</option>${state.projects.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>

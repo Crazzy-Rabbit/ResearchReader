@@ -37,10 +37,12 @@ const ReadingZone=(()=>{
     $('#zone-net').onclick=()=>menu.hidePopover();
     modal.addEventListener('close',()=>{if(state&&!modal.open&&view==='edit')recent();});
   }
+  let activeGroup;
   function active(){
     const nav=$('.rail-scroll [data-view].active, .rail-scroll [data-scope].active, .rail-scroll [data-folder-key].active');
     const group=nav?.closest('details');
-    if(group)group.open=true;
+    if(group&&group!==activeGroup)group.open=true;
+    activeGroup=group;
     for(const b of $$('#reading-rail .active, #reading-rail [aria-current]')){
       if(b.classList.contains('active'))b.setAttribute('aria-current','page');
       else b.removeAttribute('aria-current');

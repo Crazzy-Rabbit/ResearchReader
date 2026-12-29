@@ -49,6 +49,13 @@ from reader.pdf import relocate
 readingplus.register(app)
 from reader.pdf import lens
 lens.register(app)
+from reader.pdf import regions, around
+from reader.workspace import reading_log
+from reader.library import changes
+regions.register(app)
+around.register(app)
+reading_log.register(app)
+changes.register(app)
 from reader.workspace import folio
 folio.register(app)
 from reader.workspace import topicqueue
@@ -192,6 +199,7 @@ def state():
         drafts = {d["slot"]: {"tick": d["tick"], "data": json.loads(d["payload"])}
                   for d in db.execute("SELECT * FROM drafts")}
         return jsonify(today=date.today().isoformat(), records=s.records(db), trash=s.records(db,True),
+                       editions=reading_log.styles(db), pending_changes=changes.count(db),
                        projects=[dict(r) for r in db.execute('SELECT * FROM projects ORDER BY id')],
                        reading=reading.state(db),positions=dict(db.execute('SELECT digest,page FROM positions')),
                        recent=[r[0] for r in db.execute("""SELECT coalesce(p.parent_id,p.id) FROM positions x

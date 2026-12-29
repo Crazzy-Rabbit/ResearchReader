@@ -114,6 +114,8 @@ def process(b):
                 db.execute(f"UPDATE papers SET source=?,{alias_field}=?,version=version+1 WHERE id=?",
                            ('\n'.join(paths),new,f['id']))
                 if root!=f['id']:db.execute('UPDATE papers SET version=version+1 WHERE id=?',(root,))
+                from reader.library import changes
+                if disk:changes.add(db,f['digest'],'move',str(src)+' → '+str(dst))
                 updated=s.paper(db,root)
             watch.library_serial+=1
             watch.message='已更新原文件位置。' if disk else '已更新显示名称。'

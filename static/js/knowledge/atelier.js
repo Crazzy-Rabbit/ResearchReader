@@ -4,11 +4,8 @@ const Atelier=(()=>{
   const cache=new Map();
   const path=(v,f)=>state.epoch+'.'+v+'.'+f;
   const shelf=v=>['library','search'].includes(v);
-  let lower,closed=false;
   function section(){
-    const important=!!$('#reading-group .active,#notebooks .active,#overview .active,#lab .active');
-    lower.setAttribute('aria-expanded',String(important||!closed));
-    lower.classList.toggle('at-current',important);
+    Rail.sync();
     $('#favorites')?.setAttribute('title','我的收藏');
   }
   function remember(){
@@ -111,13 +108,7 @@ const Atelier=(()=>{
   }
   function mount(){
     Immersion.apply();resize();
-    lower=$('#at-separate');closed=localStorage.getItem('reader.tools.hidden')==='1';
-    lower.onclick=()=>{
-      if(document.body.classList.contains('collapsed'))$('#hide-rail').click();
-      closed=lower.getAttribute('aria-expanded')==='true';
-      localStorage.setItem('reader.tools.hidden',closed?'1':'0');
-      lower.setAttribute('aria-expanded',String(!closed));
-    };
+    Rail.mount();
     section();page.addEventListener('contextmenu',context);
     window.addEventListener('pagehide',remember);
   }

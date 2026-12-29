@@ -48,6 +48,13 @@ def tab(t):
     if mode=='single' and t.get('regions') in ('rows','columns','three','four'):
         result['regions']=t['regions']
     if mode=='supp' and t.get('linked'):result['linked']=True
+    if mode=='supp' and t.get('supplements'):
+        # Inactive attachment tabs contain only their digest and reading location.
+        files={}
+        for raw in t['supplements']:
+            p=position(raw)
+            if p:files[p['digest']]=p
+        result['supplements']=list(files.values())
     group=t.get('group')
     if isinstance(group,dict) and re.fullmatch(r'[a-f0-9]{32}',str(group.get('id',''))) and group.get('color') in ('blue','teal','violet','rose','orange','green','slate'):
         title=group.get('name')

@@ -242,6 +242,9 @@ def reconcile(sha,*,force=False,allow_version=False,merge=False):
                 if when!=stat(src):raise ValueError('文件正在保存，请稍后刷新。')
                 with s.connect() as db:
                     changed=import_items(db,sha,archive,incoming)
+                    if changed and (seen or actual!=sha):
+                        from reader.library import changes as events
+                        events.add(db,sha,'external',src.name)
             if actions and enabled():
                 edits={}
                 with s.connect() as db:

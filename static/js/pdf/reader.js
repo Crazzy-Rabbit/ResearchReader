@@ -39,7 +39,7 @@ function readerShell(pair){
     if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){
       e.preventDefault();e.stopPropagation();Scenes.travel(e.key==='ArrowLeft');return;
     }
-    if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target.closest('input,textarea,select,[contenteditable],[role=separator]')){
+    if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.target.closest('input,textarea,select,[contenteditable],[role=separator],.st-files')){
       const pageKey=!focused.prefs.continuous&&focused.prefs.columnMode==='normal'&&['PageUp','PageDown'].includes(e.key);
       if(pageKey||['ArrowLeft','ArrowRight'].includes(e.key)){
         e.preventDefault();focused.turn(['ArrowRight','PageDown'].includes(e.key)?1:-1);return;

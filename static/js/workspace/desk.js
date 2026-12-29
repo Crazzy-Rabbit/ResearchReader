@@ -178,10 +178,13 @@ function enableSplitter(key,start,low,high){
     space.style.setProperty('--portion',ratio+'%');
     localStorage.setItem(key,ratio);
   };
-  adjust(ratio);
+  space.editionWidth=adjust;
+  adjust(space.editionRatio||ratio);
+  const rememberWidth=()=>$('.reader',space)?.edition?.remember();
+  grip.onpointerup=rememberWidth;
   grip.onpointerdown=e=>grip.setPointerCapture(e.pointerId);
   grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId))adjust((e.clientX-space.getBoundingClientRect().left)/space.clientWidth*100);};
-  grip.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')adjust(ratio+(e.key==='ArrowLeft'?-3:3));};
+  grip.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){adjust(ratio+(e.key==='ArrowLeft'?-3:3));rememberWidth();}};
 }
 function attachReader(pane,r,source=null){
   const files=[r,...r.files];
@@ -248,20 +251,29 @@ function attachReader(pane,r,source=null){
   scanBtn.onclick=()=>{if(doc&&file)LocalText.open({digest:file.digest,page:current,id:r.id,fileId:file.id,total:doc.numPages,kind:file.kind||'正文'});};
   tools.insertBefore(scanBtn,layoutBtn);
   const utils=readerTools(pane,container,()=>doc,()=>current,jump,r);
-  const columns=PaperColumns.bind(pane,container,parts,mode=>{
+  const columns=PaperColumns.bind(pane,container,parts,(mode,regionIndex)=>{
     if(!doc)return;
     utils.savePoint(current);
     const anchor=pane.snapshot();
-    prefs.columnMode=mode;prefs.columnSide=0;zoom=1;
+    prefs.columnMode=mode;prefs.columnSide=regionIndex??0;zoom=1;
     columns.paint();storeView();
     ink.reset();arrange();
-    if(anchor?.dy>.025)restoreOffset({...anchor,dx:null});
+    if(regionIndex==null&&anchor?.dy>.025)restoreOffset({...anchor,dx:null});
     schedule();StudioTabs.persist();
-  },jump);
+  },jump,()=>doc);
+  const editionStore=Editions.bind(pane,r,()=>file,value=>{
+    const {crop,portion,zoom:scale,...settings}=value;
+    Object.assign(prefs,settings,{columnSide:0});zoom=scale;
+    container.dataset.tone=prefs.tone;
+    localStorage.setItem('pdfview.'+file.digest,JSON.stringify(prefs));
+    localStorage.setItem('pdfzoom.'+file.digest,zoom);
+    columns.reset();ink.reset();arrange();showScale();schedule();StudioTabs.persist();
+  });
   function storeView(){
     if(copy||!file)return;
     localStorage.setItem('pdfview.'+file.digest,JSON.stringify(prefs));
     localStorage.setItem('pdfzoom.'+file.digest,zoom);
+    editionStore.remember();
   }
   const spread=()=>columns.active()?1:prefs.columns;
   const scrolling=()=>!columns.active()&&prefs.continuous;
@@ -712,6 +724,7 @@ function attachReader(pane,r,source=null){
     if(!copy)localStorage.setItem('pdfview.'+file.digest,JSON.stringify(prefs));
     if(reset){zoom=1;if(!copy)localStorage.setItem('pdfzoom.'+file.digest,1);}
     if(redraw&&doc){ink.reset();arrange();container.scrollLeft=0;}
+    editionStore.remember();
     schedule();StudioTabs.persist();
   };
   // Smooth discrete wheel steps only. A trackpad already supplies momentum.
@@ -787,8 +800,11 @@ function attachReader(pane,r,source=null){
     file=files[parts['edition'].value];
     zoom=Math.max(.2,Math.min(4,Number(localStorage.getItem('pdfzoom.'+file.digest))||1));
     const restore=position||(targetPage?null:Reading.anchor(file));
+    const style=editionStore.load(file.digest);
+    if(style)zoom=style.zoom;
     if(restore?.zoom)zoom=restore.zoom;
-    Object.assign(prefs,{columnMode:'normal',columnSide:0},Comfort.stored('pdfview.'+file.digest,Comfort.viewDefault),restore?.prefs||{});
+    const {crop,portion,zoom:ignored,...options}=style||{};
+    Object.assign(prefs,{columnMode:'normal',columnSide:0},Comfort.stored('pdfview.'+file.digest,Comfort.viewDefault),options,restore?.prefs||{});
     prefs.columns=prefs.columns===2?2:1;
     loadingLocation={digest:file.digest,page:Number(targetPage)||restore?.page||state.positions[file.digest]||1,zoom,prefs:{...prefs}};
     for(const key of ['dx','dy'])if(Number.isFinite(restore?.[key]))loadingLocation[key]=restore[key];

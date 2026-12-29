@@ -80,6 +80,11 @@ def sync(root,by_folder=False):
                     if existing:
                         sources, moved = relocated(existing["source"], root, path)
                         db.execute("UPDATE papers SET source=? WHERE id=?", (sources, existing["id"]))
+                        from reader.library import changes
+                        if sources!=existing['source']:
+                            old=next((s for s in existing['source'].splitlines() if s not in sources.splitlines()),'')
+                            actual=db.execute('SELECT digest FROM papers WHERE id=?',(existing['id'],)).fetchone()[0]
+                            changes.add(db,actual,'move' if moved else 'duplicate',(old+' → ' if old else '')+str(path))
                         result["moved" if moved else "duplicates"] += 1
                         continue
                 from reader.library.import_library import metadata
@@ -111,6 +116,8 @@ def sync(root,by_folder=False):
                 organizer.synced(db,imported,start)
                 from reader.library import inbox
                 inbox.received(db,imported,start)
+                from reader.library import changes
+                changes.received(db,imported)
             after = db.execute("SELECT count(*) FROM papers WHERE parent_id IS NULL").fetchone()[0]
             result["papers"] = after - len(before)
             if not result["errors"]:

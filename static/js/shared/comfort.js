@@ -34,7 +34,7 @@ const Comfort=(()=>{
       <label class="ro-range">字号<input type="range" min="12" max="25" step="1" data-noteopt="size"><output></output></label>
       <label class="ro-range">行距<input type="range" min="1.2" max="2.4" step=".05" data-noteopt="height"><output></output></label>
       <div class="ro-preview">群体遗传学 · GWAS<br>阅读笔记 Aa 123</div>`;
-    if(pane)Immersion.settings(pop);
+    if(pane){Immersion.settings(pop);Editions.menu(pop,pane);}
     host.append(pop);
     const font=$('[data-typeface]',pop);
     function paint(){

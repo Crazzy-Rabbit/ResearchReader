@@ -12,7 +12,7 @@
 
 ### Windows 10 或 11
 
-[下载 Windows 64 位版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.3.0/ResearchReader-1.3.0-Windows-x64.zip)　适用于 Intel 或 AMD 处理器
+[下载 Windows 64 位版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.4.0/ResearchReader-1.4.0-Windows-x64.zip)　适用于 Intel 或 AMD 处理器
 
 1. 右键点击下载的压缩包，选择解压全部文件。
 2. 打开解压后的 `ResearchReader` 文件夹，双击 `Install.cmd`。
@@ -20,7 +20,7 @@
 
 ### Mac
 
-[下载 Apple 芯片版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.3.0/ResearchReader-1.3.0-macOS-AppleSilicon.zip)　[下载 Intel 版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.3.0/ResearchReader-1.3.0-macOS-Intel.zip)　需要 macOS 14 或更高版本
+[下载 Apple 芯片版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.4.0/ResearchReader-1.4.0-macOS-AppleSilicon.zip)　[下载 Intel 版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.4.0/ResearchReader-1.4.0-macOS-Intel.zip)　需要 macOS 14 或更高版本
 
 不确定选哪个？点屏幕左上角的苹果菜单，打开「关于本机」。看到 Apple M 系列芯片就选 Apple 芯片版，看到 Intel 就选 Intel 版。
 
@@ -29,7 +29,7 @@
 <details>
 <summary>系统提示无法验证开发者，怎么办？</summary>
 
-v1.3.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先确认文件来自[本项目的发布页](https://github.com/Crazzy-Rabbit/ResearchReader/releases/tag/v1.3.0)。如果是学校或单位管理的电脑，可能需要联系管理员。
+v1.4.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先确认文件来自[本项目的发布页](https://github.com/Crazzy-Rabbit/ResearchReader/releases/tag/v1.4.0)。如果是学校或单位管理的电脑，可能需要联系管理员。
 
 </details>
 
@@ -58,6 +58,26 @@ v1.3.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先
 
 - **今天先读到这儿。** 保持「在读」，等底部显示草稿已保存。下次从「继续阅读」回到上次的位置。
 - **已经读完了。** 把状态改成「已读」或「精读」，核对阅读日期，点「保存修改」。当天的阅读量按这个日期统计。
+
+## 先找论文，还是先看笔记？
+
+左上角可以切换两个分区。**文献库**里有最近读过的论文、收藏、分类和项目。想回看批注、整理方法或查看统计，点 **积累与工具**。只记得功能名称时，点软件名旁边的放大镜，搜「备份」或「批注」就能打开。
+
+![文献库和积累工具分开显示](docs/images/library-nav.png)
+
+## 一边读正文，一边核对附录
+
+读到「证明见附录」时，点「正文与附件」。如果有几份补充材料，在右边点加号，把证明和补充分析分别打开。两份附件可以停在不同页，切换时左边的正文不动。
+
+![正文旁边开着几份附件](docs/images/supplement-tabs.png)
+
+| 阅读时遇到的情况 | 可以这样做 |
+| --- | --- |
+| 双栏里穿插着整页宽的图 | [框出想看的部分，自己排顺序](docs/guide.md#自己决定本页的阅读顺序) |
+| 想知道正文哪里解释了图 2 | [从图表查找提到它的段落](docs/guide.md#查看图表和公式的上下文) |
+| 同一本期刊的页边空白总是很宽 | [调好一篇，沿用这套版式](docs/guide.md#沿用同一期刊的版式) |
+| 昨天在几份附件之间来回看，忘了看到哪儿 | [按时间回看读过的页面](docs/guide.md#回看某一天的阅读过程) |
+| 想确认文件夹里新放的论文有没有进库 | [查看这次同步的变动](docs/guide.md#检查文件变动) |
 
 ## 读方法学论文
 

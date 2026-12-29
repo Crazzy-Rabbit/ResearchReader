@@ -41,6 +41,7 @@ const StudioTabs=(()=>{
     t.linked=!!$('.workspace',modal)?.linked;
     t.splitRatio=$('.reading-stack',modal)?.style.getPropertyValue('--top-space');
     t.sources=$$('.reader',modal).map((pane,i)=>pane.snapshot?.()||t.sources?.[i]||null);
+    if(t.mode==='supp')t.supplements=$('.workspace',modal).captureSupplements?.();
   }
   async function hydrate(){
     const fresh=!epoch;
@@ -126,7 +127,7 @@ const StudioTabs=(()=>{
     entering=true;
     try{
       if(t.mode==='pair')renderPair(t.id,t.other,src[0],src[1]);
-      else if(t.mode==='supp')renderSupplement(t.id,src[1]?.digest||'',src[0],src[1],t.linked);
+      else if(t.mode==='supp')renderSupplement(t.id,src[1]?.digest||'',src[0],src[1],t.linked,t.supplements);
       else renderSingle(t.id,src[0],t.split?{position:src[1],positions:src,regions:t.regions,ratio:t.splitRatio}:null);
     }finally{entering=false;}
     modal.dataset.tab=t.key;
@@ -157,6 +158,7 @@ const StudioTabs=(()=>{
     }
     Scenes.decorate(t,$('.workspace',modal));
     t.sources=$$('.workspace .reader',modal).map((pane,i)=>pane.snapshot?.()||src[i]||null);
+    if(t.mode==='supp')t.supplements=$('.workspace',modal).captureSupplements?.();
     refresh();save(true);
     if(!sources.some(Boolean))itineraries.get(t)?.(t);
     else itineraries.delete(t);

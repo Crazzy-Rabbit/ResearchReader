@@ -15,7 +15,7 @@ const Polish=(()=>{
     b.onclick=()=>setFold(!folded());
   }
   function init(){
-    const names=['folder','library','journal','lexicon','adjust'];
+    const names=['edit','folder','library','journal','lexicon','adjust'];
     $$('#reading-rail .rail-scroll>details>summary').forEach((b,i)=>{
       b.title=b.textContent.trim();
       b.insertAdjacentHTML('afterbegin',icon(names[i]));
