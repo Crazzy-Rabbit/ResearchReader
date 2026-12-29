@@ -82,7 +82,8 @@ def activate():
 
 def lookup(db,sha):
     row=db.execute("""SELECT f.id, p.id AS paper, p.trashed FROM papers f
-        JOIN papers p ON p.id=coalesce(f.parent_id,f.id) WHERE f.digest=?""",(sha,)).fetchone()
+        JOIN papers p ON p.id=coalesce(f.parent_id,f.id) LEFT JOIN pdf_sources v ON v.digest=f.digest
+        WHERE f.digest=? OR v.actual=? ORDER BY f.digest=? DESC LIMIT 1""",(sha,sha,sha)).fetchone()
     if not row:
         return None
     if row['trashed']:

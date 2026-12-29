@@ -90,6 +90,114 @@ def scan(path,digest,size,mtime_ns):
     return equations,paragraphs
 
 
+def steps(page, lines):
+    """Collect actual display rows. Keep a column's prose and math in reading order."""
+    width=page.cropbox.width
+    columns=(sum(r.x1<width*.54 and len(t)>16 for t,r in lines)>=3 and
+             sum(r.x0>width*.46 and len(t)>16 for t,r in lines)>=3)
+    def col(r):
+        if not columns:return 0
+        if r.x1<width*.53:return 1
+        if r.x0>width*.47:return 2
+        return 0
+    # PDF writers often separate mathematical operators, variables and labels by font.
+    rows=[]
+    for text,rect in sorted(lines,key=lambda x:((x[1].y0+x[1].y1)/2,x[1].x0)):
+        if rect.width<=0 or rect.height<=0:continue
+        mid=(rect.y0+rect.y1)/2
+        near=next((r for r in reversed(rows[-6:]) if col(r[1])==col(rect) and
+                   abs(r[2]-mid)<min(rect.height,r[1].height)*.45),None)
+        if near is None:rows.append([[(rect.x0,text)],pdfengine.Rect(rect),mid])
+        else:
+            near[0].append((rect.x0,text))
+            near[1].include_rect(rect)
+    rows=[(' '.join(t for _,t in sorted(pieces)),r) for pieces,r,_ in rows]
+    # Keep spanning headers between column pairs.
+    ordered=[]
+    last=0
+    for i,(_,r) in enumerate(rows):
+        if col(r)==0:
+            ordered.extend(sorted(rows[last:i],key=lambda pair:col(pair[1])))
+            ordered.append(rows[i])
+            last=i+1
+    ordered.extend(sorted(rows[last:],key=lambda pair:col(pair[1])))
+    def display(t):
+        # Reject inline prose, software arguments and isolated fraction/superscript runs.
+        # A leading "=" can start a new line of a derivation. "+" or "-" alone cannot.
+        label=LABEL.search(t)
+        core=t[:label.start()].strip() if label else t
+        if re.search(r'[•●▪]|[\u3400-\u9fff]{4}|\b(?:where|and|with|the|that|for|to|we|as|in|of|or|was|were|are|is|true|false|using|set)\b',core,re.I):
+            return False
+        if re.search(r'[a-zA-Z]{2,}_[a-zA-Z]{2,}|(?:https?|doi):',core,re.I):return False
+        words=[s for s in re.findall(r'[a-zA-Z]{4,}',core)
+               if not s.isupper() and s.lower() not in ('sqrt','logit','expit','diag','trace','beta','gamma','alpha','theta','sigma')]
+        if len(words)>int(bool(label)):return False
+        rel=re.search(r'[=∝≃≈≤≥≠∼↦→≡∈]',core)
+        if not rel:return bool(label and len(core)>=4 and OPERATOR.search(core))
+        rhs=core[rel.end():].strip()
+        lhs=core[:rel.start()].strip()
+        if not rhs or not re.search(r'[\w∏∑∫∂∇∞]',rhs):return False
+        if not lhs and rel[0] not in '=≈≡':return False
+        if not label and not lhs and not re.search(r'[+−×*/^∏∑∫∂∇√()\[\]-]',rhs):return False
+        if not label and re.fullmatch(r'[npPrRN]\s*[=≤≥≈]\s*[\d.,%\-+eE ]+',core):return False
+        return True
+    formula=[display(t) for t,_ in ordered]
+    # Prefer a full tagged line when a second overlapping run contains a relation sign.
+    for i,(text,r) in enumerate(ordered):
+        if not formula[i] or LABEL.search(text):continue
+        for j in range(max(0,i-5),min(len(ordered),i+6)):
+            t,b=ordered[j]
+            if not formula[j] or not LABEL.search(t) or col(b)!=col(r):continue
+            if min(b.x1,r.x1)>max(b.x0,r.x0) and min(b.y1,r.y1)>max(b.y0,r.y0):
+                formula[i]=False
+                break
+    for i,(text,r) in enumerate(ordered):
+        if not formula[i]:continue
+        m=LABEL.search(text)
+        pad=max(5,r.height*.75)
+        top,bottom=r.y0-pad,r.y1+pad
+        left=max(0,r.x0-12)
+        right=min(width,r.x1+12)
+        contexts=[]
+        for step in (-1,1):
+            lineset=[]
+            for j in range(i+step,i+step*5,step):
+                if not 0<=j<len(ordered):break
+                t,b=ordered[j]
+                if col(b)!=col(r):break
+                if len(t)<4 and not formula[j] and abs(b.y0-r.y0)<r.height*1.4:
+                    left=min(left,b.x0);right=max(right,b.x1)
+                    continue
+                if step<0 and b.y1<=r.y0:top=max(top,(b.y1+r.y0)/2)
+                if step>0 and b.y0>=r.y1:bottom=min(bottom,(b.y0+r.y1)/2)
+                if formula[j] or len(t)<4 or abs(b.y0-r.y0)>r.height*5.5:break
+                lineset.append(t)
+                if len(lineset)==2:break
+            contexts.append(' '.join(lineset if step>0 else reversed(lineset))[:340])
+        area=pdfengine.Rect(left,top,right,bottom)
+        rect=coords(page,area)
+        if rect[2]>rect[0] and rect[3]>rect[1]:
+            yield dict(number=m[1].replace(' ','') if m else '',page=page.number+1,rect=rect,
+                       before=contexts[0],after=contexts[1])
+
+
+@lru_cache(maxsize=3)
+def derivation(path,digest,size,mtime_ns):
+    rows=[]
+    with pdfengine.open(path) as doc:
+        if doc.needs_pass:raise ValueError('无法读取加密文献。')
+        for page in doc:
+            lines=[]
+            blocks=page.get_text('dict',flags=pdfengine.TEXTFLAGS_TEXT)['blocks']
+            for block in blocks:
+                for line in block.get('lines',[]):
+                    t=clean(''.join(s['text'] for s in line['spans']))
+                    if t:lines.append((t,pdfengine.Rect(line['bbox'])))
+            rows.extend(steps(page,lines))
+            if len(rows)>2500:break
+    return dict(items=rows[:2500],truncated=len(rows)>2500)
+
+
 def passages(paragraphs,symbol):
     # Keep case and token boundaries: X is distinct from x and from X1.
     sym=r'(?<![a-zA-Zα-ωΑ-Ω0-9])'+re.escape(symbol)+r'(?![a-zA-Zα-ωΑ-Ω0-9])'
@@ -211,11 +319,12 @@ def register(app):
             if not isinstance(digest,str) or digest not in docs:raise ValueError('原文件已变化，请重新打开文献。')
             path=docs[digest]
         op=body.get('op','list')
-        if op not in ('list','symbol','image'):raise ValueError('请选择公式预览或符号查询。')
+        if op not in ('list','symbol','image','steps'):raise ValueError('请选择公式预览或符号查询。')
         try:
             with scan_lock:
                 if op=='image':return render(path,body.get('page'),body.get('rect'))
                 stat=path.stat()
+                if op=='steps':return jsonify(derivation(path,digest,stat.st_size,stat.st_mtime_ns))
                 items,paragraphs=scan(path,digest,stat.st_size,stat.st_mtime_ns)
             if op=='symbol':
                 raw=body.get('symbol')

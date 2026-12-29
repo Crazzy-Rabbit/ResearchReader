@@ -164,7 +164,7 @@ const Shelves=(()=>{
       <label><input type="checkbox" id="shelf-all">全部匹配</label><span id="shelf-selected"></span>
       <button id="shelf-triage">快速整理</button>
       <button data-shelf-op="group">加入专题</button><button id="shelf-chapters" data-shelf-op="chapters">按章节阅读</button>
-      <button id="shelf-project" data-shelf-op="project">加入项目</button><button id="shelf-category" data-shelf-op="category">分类</button>
+      <button id="shelf-project" data-shelf-op="project">加入项目</button><button id="shelf-category" data-shelf-op="category">主分类</button><button data-shelf-op="hierarchy">我的分类</button>
       <button id="shelf-tag-add" data-shelf-op="tag-add">添加标签</button><button data-shelf-op="tag-remove">移除标签</button>
       <button id="shelf-status" data-shelf-op="status">阅读状态</button><button id="org-rename" data-shelf-op="alias">修改别名</button></div>`);
     $('#shelf-sort').value=sort;
@@ -236,6 +236,7 @@ const Shelves=(()=>{
     }
   }
   async function change(op,ids,drop){
+    if(op==='hierarchy')return Hierarchy.assign(ids);
     if(op==='group')return Folio.groups(shown.filter(r=>selected.has(r.id)));
     if(op==='chapters')return ChapterTour.start(shown.filter(r=>selected.has(r.id)).map(r=>r.id));
     const rows=ids.map(record);
@@ -305,6 +306,7 @@ const Shelves=(()=>{
     const ids=drag,b=target(e);stopDrag();
     if(!b)return;
     e.preventDefault();
+    if(Hierarchy.custom(b.dataset.folderKey||''))return Hierarchy.drop(b.dataset.folderKey,ids);
     const pid=b.dataset.scope?.slice(8);
     change(pid?'project':'category',ids,pid||b.dataset.folderKey);
   });

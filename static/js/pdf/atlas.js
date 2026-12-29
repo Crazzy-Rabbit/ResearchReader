@@ -1,7 +1,7 @@
 'use strict';
 // A paper and its local attachments share one atlas. The reader below is kept intact.
 const Atlas=(()=>{
-  function open(id,digest,requested=null){
+  function open(id,digest,requested=null,requestedPart=''){
     const r=record(id);
     if(!r)return;
     const files=[r,...r.files].filter(f=>f.pdf&&f.digest);
@@ -43,7 +43,7 @@ const Atlas=(()=>{
     document.body.append(box);box.showModal();
     const list=q('.at-list'),info=q('.at-info'),view=q('.atlas-view'),selector=q('[data-atlas-file]'),
       search=q('input'),controls=q('.at-controls'),status=q('.at-status');
-    let kind='all',items=[],current,zoom=1,whole=false,turn=0,loaded=0,url='',drag,abort;
+    let part='',kind='all',items=[],current,zoom=1,whole=false,turn=0,loaded=0,url='',drag,abort;
     q('[data-atlas-close]').onclick=()=>box.close();
     function cleanup(){
       turn++;abort?.abort();
@@ -83,13 +83,18 @@ const Atlas=(()=>{
       Floating.pin(r,item,()=>openDesk(r.id,source(item)));
     }
     q('[data-atlas-crop]').onclick=()=>{
+      if(part)return Floating.crop(r,current,choosePart,part);
       if(current)Floating.crop(r,current,()=>{
         whole=false;preview();update(true);
       });
     };
+    function choosePart(key){
+      part=key;whole=false;preview();showInfo();
+    }
     function showInfo(){
       if(!current){info.replaceChildren();return;}
-      const refs=references(current),item=current;
+      const refs=references(current),item=current,panel=item.parts?.[part];
+      q('[data-atlas-crop]').textContent=panel?'编辑子图':item.personal?.box?'调整裁切':'裁切';
       const scroll=info.scrollTop;
       if(info.currentItem===item&&info.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA'){
         // A later attachment can finish loading while the user is typing. Leave the editor mounted.
@@ -97,25 +102,43 @@ const Atlas=(()=>{
       }
       info.currentItem=item;
       info.innerHTML=`<div class="at-source">${esc(name(item.f))} · 第 ${item.page} 页</div>
-        <h2>${esc(item.name)}</h2>
+        <h2>${esc(item.name)}${part}</h2>
+        ${item.kind==='F'?`<div class="at-parts">
+          ${['',...Object.keys(item.parts||{})].map(key=>`<button data-part-key="${key}" aria-pressed="${part===key}">${key||'整图'}</button>`).join('')}
+          <button data-add-part>＋ 子图</button></div>`:''}
         <div class="at-tasks"><button class="primary" data-atlas-origin>回到原文</button>
-        <button data-atlas-temp title="临时固定图表与图注，关闭阅读器即清除">临时固定</button><button data-atlas-pin title="悬浮在阅读器中，随阅读现场恢复">${icon('pin')}固定</button><button data-atlas-compare title="选择另一篇论文的图表">${icon('pair')}对比</button></div>
+        <button data-atlas-temp title="临时固定图表与图注，关闭阅读器即清除">临时固定</button>${panel?'<button data-part-star>收藏子图</button>':`<button data-atlas-pin title="悬浮在阅读器中，随阅读现场恢复">${icon('pin')}固定</button><button data-atlas-compare title="选择另一篇论文的图表">${icon('pair')}对比</button>`}</div>
         <div class="at-personal"></div>
-        <p class="at-caption">${esc(item.title.slice(item.name.length).replace(/^\s*[|.:：—–-]?\s*/,''))}</p>
+        <p class="at-caption">${esc(panel?.caption||item.title.slice(item.name.length).replace(/^\s*[|.:：—–-]?\s*/,''))}</p>
         <h3>引用段落 <span>${refs.length}</span></h3>${refs.length?refs.map((x,i)=>`<button class="at-cite" data-atlas-ref="${i}">
           <span>${esc(file(x.f))} · 第 ${x.page} 页 ${icon('arrow')}</span>${esc(x.text)}</button>`).join(''):
           `<p class="at-help">${loaded<files.length?'正在查找文内引用…':'未找到编号匹配的段落。'}</p>`}`;
-      q('[data-atlas-origin]').onclick=()=>follow(item);
-      q('[data-atlas-pin]').onclick=pin;
+      q('[data-atlas-origin]').onclick=()=>follow(panel?{...item,rect:panel.box}:item);
+      for(const b of $$('[data-part-key]',box))b.onclick=()=>choosePart(b.dataset.partKey);
+      if(item.kind==='F')q('[data-add-part]').onclick=()=>Floating.crop(r,item,choosePart,'');
+      if(panel){
+        q('[data-part-star]').onclick=async()=>{
+          try{
+            const res=await fetch(imagePath(item,'image',panel.part));
+            if(!res.ok)throw Error('无法读取子图。');
+            const blob=await res.blob();
+            if(box.open&&epoch===state.epoch&&item===current&&part===panel.part)
+              editFigure({paper:r.id,digest:item.f.digest,page:item.page,rects:[panel.box],kind:'图',
+                title:item.name+part,note:panel.caption},blob);
+          }catch(e){toast(e.message);}
+        };
+      }else{
+        q('[data-atlas-pin]').onclick=pin;
+        q('[data-atlas-compare]').onclick=()=>Floating.compare(r,item);
+        Floating.notes(r,item,q('.at-personal'));
+      }
       q('[data-atlas-temp]').onclick=()=>{
         box.close();
         if(!modal.open||!modal.classList.contains('desk'))openDesk(r.id,Reading.anchor(item.f));
         const pane=$$('.workspace .reader',modal).find(p=>p.snapshot()?.digest===item.f.digest);
-        Floating.temporary(r,pane,{digest:item.f.digest,page:item.page,rects:[item.rect]},
-          {image:imagePath(item,'image'),caption:item.title});
+        Floating.temporary(r,pane,{digest:item.f.digest,page:item.page,rects:[panel?.box||item.rect]},
+          {image:imagePath(item,'image',part),caption:panel?.caption||item.title});
       };
-      q('[data-atlas-compare]').onclick=()=>Floating.compare(r,item);
-      Floating.notes(r,item,q('.at-personal'));
       for(const b of $$('[data-atlas-ref]',box))b.onclick=()=>follow(refs[+b.dataset.atlasRef]);
       info.scrollTop=scroll;
     }
@@ -160,7 +183,7 @@ const Atlas=(()=>{
     q('[data-atlas-minus]').onclick=()=>scale(zoom/1.4);
     q('[data-atlas-fit]').onclick=()=>scale(1);
     q('[data-atlas-page]').onclick=()=>{whole=!whole;preview();};
-    function imagePath(x,mode){return `/api/atlas/${r.id}/${x.f.digest}/${x.index}/${mode}`;}
+    function imagePath(x,mode,key=''){return `/api/atlas/${r.id}/${x.f.digest}/${x.index}/${mode}`+(mode==='image'&&key?'?part='+key:'');}
     async function preview(){
       cleanup();zoom=1;
       const token=turn,item=current;
@@ -170,7 +193,7 @@ const Atlas=(()=>{
       q('[data-atlas-fit]').textContent='适应';
       abort=new AbortController();
       try{
-        const res=await fetch(imagePath(item,whole?'page':'image'),{signal:abort.signal});
+        const res=await fetch(imagePath(item,whole?'page':'image',part),{signal:abort.signal});
         if(!res.ok)throw Error();
         const blob=await res.blob();if(token!==turn)return;
         full.hidden=!whole&&res.headers.get('X-Full-Page')==='1';
@@ -195,7 +218,7 @@ const Atlas=(()=>{
       for(const b of $$('[data-atlas-item]',box))b.setAttribute('aria-current',String(+b.dataset.atlasItem===i));
       if(!refresh||changed||loaded===files.length)q('[aria-current=true]').scrollIntoView({block:'nearest'});
       q('[data-atlas-crop]').textContent=current.personal?.box?'调整裁切':'裁切';
-      if(changed){whole=false;info.scrollTop=0;preview();}
+      if(changed){part='';whole=false;info.scrollTop=0;preview();}
       showInfo();
     }
     function step(delta){const i=items.indexOf(current)+delta;if(items[i])choose(i);}
@@ -223,6 +246,7 @@ const Atlas=(()=>{
       const wanted=requested&&items.find(x=>x.f.digest===digest&&x.label===requested);
       if(wanted)requested=null;
       choose(Math.max(0,items.indexOf(wanted||current)),background);
+      if(wanted?.parts?.[requestedPart])choosePart(requestedPart);
     }
     list.onclick=e=>{const b=e.target.closest('[data-atlas-item]');if(b)choose(+b.dataset.atlasItem);};
     search.oninput=()=>update();

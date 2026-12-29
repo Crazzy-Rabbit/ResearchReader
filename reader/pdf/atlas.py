@@ -141,18 +141,60 @@ def crop(page,entry,others):
 
 
 def init(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS atlas_parts(
+      digest TEXT NOT NULL,label TEXT NOT NULL,page INTEGER NOT NULL,part TEXT NOT NULL,
+      caption TEXT NOT NULL,box TEXT NOT NULL,stamp TEXT NOT NULL,
+      PRIMARY KEY(digest,label,page,part))""")
     db.execute("""CREATE TABLE IF NOT EXISTS atlas_notes(
       digest TEXT NOT NULL,label TEXT NOT NULL,page INTEGER NOT NULL,
       idea TEXT NOT NULL,question TEXT NOT NULL,box TEXT NOT NULL,rev INTEGER NOT NULL,
       PRIMARY KEY(digest,label,page))""")
 
 
+def parts(db,digest):
+    by_figure=defaultdict(dict)
+    for label,page,part,caption,box,stamp in db.execute(
+            "SELECT label,page,part,caption,box,stamp FROM atlas_parts WHERE digest=? ORDER BY part",(digest,)):
+        by_figure[(label,page)][part]=dict(part=part,caption=caption,box=json.loads(box),stamp=stamp)
+    return by_figure
+
+
+def save_part(paper,path,item,b):
+    sha=b['digest']
+    part=b.get('part')
+    if (item['kind']!='F' or item['label']!=b.get('label') or type(b.get('page'))!=int
+            or item['page']!=b['page'] or not isinstance(part,str) or not re.fullmatch('[a-z]',part)):
+        raise ValueError('请选择正确的图号和子图编号。')
+    key=(sha,item['label'],item['page'],part)
+    with s.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        s.check_epoch(db,b)
+        if xr.files(db,paper).get(sha)!=path:raise s.Conflict('原文件已变更，请重新打开。')
+        old=db.execute('SELECT stamp FROM atlas_parts WHERE digest=? AND label=? AND page=? AND part=?',key).fetchone()
+        if (old[0] if old else '')!=b.get('stamp',''):
+            raise s.Conflict('已有同名子图或子图已更改，请刷新后核对。')
+        if b.get('op')=='part-remove':
+            db.execute('DELETE FROM atlas_parts WHERE digest=? AND label=? AND page=? AND part=?',key)
+        else:
+            caption=b.get('caption','')
+            box=b.get('box')
+            if not isinstance(caption,str) or len(caption)>5000:
+                raise ValueError('子图说明请限制在 5000 字内。')
+            if not isinstance(box,list) or len(box)!=4 or not all(
+                    type(v) in (int,float) and 0<=v<=1 for v in box) or box[2]-box[0]<.015 or box[3]-box[1]<.015:
+                raise ValueError('请框选清晰的子图范围。')
+            db.execute('INSERT OR REPLACE INTO atlas_parts VALUES (?,?,?,?,?,?,?)',
+                       (*key,caption.strip(),json.dumps(box),s.now_stamp()))
+        return parts(db,sha)[(key[1],key[2])]
+
+
 def annotate(items,digest):
     # Do not change cached caption data, even while multiple windows are reading it.
     with s.connect() as db:
+        saved=parts(db,digest)
         notes={(k,p):dict(idea=a,question=b,box=json.loads(c),rev=r) for k,p,a,b,c,r in
                db.execute('SELECT label,page,idea,question,box,rev FROM atlas_notes WHERE digest=?',(digest,))}
-    return [dict(x,personal=notes.get((x['label'],x['page']))) for x in items]
+    return [dict(x,parts=saved[(x['label'],x['page'])],personal=notes.get((x['label'],x['page']))) for x in items]
 
 
 def render(path,entry,items,view,manual=None):
@@ -191,6 +233,10 @@ def register(app):
                 data=scan(path,body['digest'],info.st_size,info.st_mtime_ns)
         except (OSError,RuntimeError,pdfengine.FileDataError):
             raise ValueError('无法读取此 PDF 的图表。') from None
+        if body.get('op') in ('part-save','part-remove'):
+            i=body.get('index')
+            if type(i)!=int or not 0<=i<len(data['items']):raise ValueError('图表位置已变更。')
+            return jsonify(parts=save_part(paper,path,data['items'][i],body))
         return jsonify(items=annotate(data['items'],body['digest']),contexts=data['contexts'],saved=saved)
 
     @app.post('/api/atlas/<int:paper>/notes')
@@ -246,7 +292,11 @@ def register(app):
                 items=scan(path,digest,info.st_size,info.st_mtime_ns)['items']
                 if index>=len(items):raise ValueError('找不到对应图表。')
                 item=items[index]
-            personal=annotate([item],digest)[0]['personal']
+            layer=annotate([item],digest)[0]
+            personal=layer['personal']
+            if request.args.get('part'):
+                personal=layer['parts'].get(request.args['part'])
+                if not personal:raise ValueError('子图已移除，请重新打开。')
             with xr.scan_lock:
                 image,full=render(path,item,items,view,personal and personal['box'])
         except (OSError,RuntimeError,pdfengine.FileDataError):

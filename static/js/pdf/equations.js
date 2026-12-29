@@ -98,12 +98,72 @@ const Equations=(()=>{
       button.title=pinned?'取消固定':'固定在阅读器上方，可拖动标题栏';
       place(card.offsetLeft,card.offsetTop);
     }
+    async function sequence(){
+      const file=activeFile();
+      if(!file)return;
+      const pos=pane.snapshot(),anchor=current;
+      const d=TempStack.panel('逐行推导',`
+        <div class="eq-direction" hidden><button class="plain" data-prev>← 上一行</button>
+          <select aria-label="按页码和公式编号定位"></select><button class="plain" data-next>下一行 →</button></div>
+        <div class="eq-flow">正在读取本机 PDF 的公式行…</div>
+        <footer><small></small><button class="primary" data-origin hidden>定位原文</button></footer>`);
+      d.classList.add('eq-sequence');
+      const flow=$('.eq-flow',d),counter=$('footer small',d),select=$('select',d);
+      let data;
+      try{data=await post(file,{op:'steps'});}
+      catch(e){flow.textContent=e.message;return;}
+      if(!d.open||!pane.isConnected||epoch!==state.epoch)return;
+      const rows=data.items;
+      if(!rows.length){flow.textContent='此文件未识别出独立公式行。对于图片或手绘公式，可框选原式，再点「固定公式」。';return;}
+      const prev=$('[data-prev]',d),next=$('[data-next]',d),go=$('[data-origin]',d);
+      $('.eq-direction',d).hidden=go.hidden=false;
+      const label=(x,i)=>`第 ${x.page} 页　${x.number?'式 ('+x.number+')':'第 '+(i+1)+' 行'}`;
+      rows.forEach((x,i)=>select.add(new Option(label(x,i),i)));
+      let active;
+      function show(index){
+        if(!rows[index])return;
+        active=index;select.value=String(index);
+        prev.disabled=index===0;next.disabled=index===rows.length-1;
+        flow.replaceChildren();
+        counter.textContent=`${index+1} / ${rows.length}${data.truncated?'（已截取前 2500 行）':''}　按原页文字定位，请核对排版`;
+        for(let i=Math.max(0,index-1);i<=Math.min(rows.length-1,index+1);i++){
+          const row=rows[i],chosen=i===index;
+          const line=document.createElement(chosen?'section':'button');
+          line.className='eq-line';line.setAttribute('aria-current',String(chosen));
+          line.innerHTML=`<small>${esc(label(row,i))}</small>
+            ${chosen&&row.before?`<p>${esc(row.before)}</p>`:''}
+            <div>读取原式…</div>${chosen&&row.after?`<p>${esc(row.after)}</p>`:''}`;
+          if(!chosen)line.onclick=()=>show(i);
+          flow.append(line);
+          const host=$('div',line);
+          paint(file,row,host).catch(()=>host.textContent='本行图像暂不可用，可定位原文。');
+        }
+        flow.scrollTop=0;
+      }
+      prev.onclick=()=>show(active-1);next.onclick=()=>show(active+1);
+      select.onchange=()=>show(+select.value);
+      d.onkeydown=e=>{
+        if(e.target===select||e.ctrlKey||e.metaKey||e.altKey)return;
+        if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+        e.preventDefault();e.stopPropagation();show(active+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));
+      };
+      go.onclick=()=>{
+        if(epoch!==state.epoch||!pane.isConnected||file!==activeFile()){d.close();return;}
+        const row=rows[active];d.close();dismiss();
+        jump({digest:file.digest,page:row.page,rect:row.rect},true);
+      };
+      const target=anchor?.digest===file.digest&&anchor.page===pos?.page?anchor:null;
+      const page=target?.page||pos?.page||1;
+      let i=rows.findIndex(x=>target?.number&&x.number===target.number&&x.page===page);
+      if(i<0)i=rows.findIndex(x=>x.page>=page);
+      show(i<0?rows.length-1:i);
+    }
     function build(){
       if(card)return;
       card=document.createElement('section');card.className='eq-card';
       card.setAttribute('role','region');card.setAttribute('aria-label','公式与符号');
       card.innerHTML=`<div class="eq-top"><strong></strong>
-        <button class="plain" data-eq-pin></button><button class="plain" data-eq-close aria-label="关闭公式预览">${icon('close')}</button></div>
+        <button class="plain" data-eq-steps>逐行推导</button><button class="plain" data-eq-pin></button><button class="plain" data-eq-close aria-label="关闭公式预览">${icon('close')}</button></div>
         <form class="eq-query"><input type="search" aria-label="输入公式编号或符号" placeholder="公式编号或符号，如 3、β" maxlength="40">
         <button type="submit" class="plain">查找</button><button type="button" class="plain" data-eq-track>追踪定义</button><button type="button" class="plain" data-eq-all>全部公式</button></form>
         <div class="eq-status" role="status"></div><div class="eq-results"></div>
@@ -112,6 +172,7 @@ const Equations=(()=>{
         <span></span><button class="plain" data-eq-next aria-label="下一条">${icon('right')}</button></div>`;
       pane.append(card);
       q('[data-eq-close]').onclick=dismiss;
+      q('[data-eq-steps]').onclick=sequence;
       q('[data-eq-all]').onclick=()=>open();
       q('[data-eq-track]').onclick=()=>Lens.lookup(pane,q('input').value.trim());
       q('.eq-query').onsubmit=e=>{

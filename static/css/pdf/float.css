@@ -71,3 +71,8 @@
 .af-temporary .af-foot{border-top:1px solid var(--border);padding:5px 10px;gap:2px}
 .af-temporary .af-foot [data-temp-mode]{margin-left:auto;color:var(--accent)}
 .af-temporary [hidden]{display:none!important}
+
+.af-part-fields{display:flex;align-items:center;gap:14px;padding:12px 17px 0}
+.af-part-fields textarea{flex:1;resize:vertical;max-height:115px;line-height:1.5}
+.af-part-fields input{width:42px;text-align:center}
+.af-part .af-canvas img{max-height:calc(90dvh - 235px)}

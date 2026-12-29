@@ -77,7 +77,7 @@ const tagsOf = r => r.tags.split(/[,，;；、]/).map(t=>t.trim()).filter(Boolea
 const yearsOf = r => (r.journal+' '+(bookInfo(r).year||'')).match(/(?<!\d)(18|19|20)\d{2}(?!\d)/g)||[];
 const hasDraft = key => Object.keys(state.drafts[key]?.data||{}).length>0;
 function pdfLink(r){
-  const link = (id,label,name)=>`<a class="btn" title="${esc(name)}" target="_blank" rel="noopener" href="/api/pdf/${id}">${icon('doc')}${esc(label)}</a>`;
+  const link = (id,label,name)=>`<a class="btn" title="${esc(name)}" target="_blank" rel="noopener" href="/api/annotated/${id}">${icon('doc')}${esc(label)}</a>`;
   return (r.pdf ? link(r.id,'打开 PDF',r.pdf) : '')+(r.files||[]).map((f,i)=>
     link(f.id,f.edition_name||(f.kind+(r.files.length>1?' '+(i+1):'')),f.source||f.pdf)).join('');
 }
@@ -144,13 +144,14 @@ function draftNav(){
   const editing=Object.keys(state.drafts).filter(k=>k!=='new' && hasDraft(k) && record(k));
   $('#draft-nav').innerHTML=editing.length?`<div class="nav-label">继续编辑</div>${editing.map(k=>`<button class="plain" data-edit="${k}">${code(k)} · ${esc(record(k).alias||record(k).title)}</button>`).join('')}`:'';
 }
-let folder='', group=localStorage.getItem('catalog.tab')==='pub'?'pub':'topic';
+Hierarchy.mount();
+let folder='', group=['pub','tree'].includes(localStorage.getItem('catalog.tab'))?localStorage.getItem('catalog.tab'):'topic';
 const pubName = c => /^pub +/i.test(c);
 function alsoPub(r){
   return [...tagsOf(r),...(r.files||[]).filter(f=>f.kind==='其他版本').map(f=>f.category)].filter(pubName);
 }
 const inCategory=(r,k)=>r.category===k || alsoPub(r).includes(k);
-const within=(r,k='')=>k.startsWith('smart:')?LinkDesk.match(r,k):k==='★'?r.favorite:k.startsWith('project:')?r.projects.includes(+k.slice(8)):!k || (pubName(k)?inCategory(r,k):r.section===k);
+const within=(r,k='')=>Hierarchy.custom(k)?Hierarchy.match(r,k):k.startsWith('smart:')?LinkDesk.match(r,k):k==='★'?r.favorite:k.startsWith('project:')?r.projects.includes(+k.slice(8)):!k || (pubName(k)?inCategory(r,k):r.section===k);
 function folders(){
   projectNav();
   const pane=$('#folders'), pos=pane.scrollTop;
@@ -160,7 +161,8 @@ function folders(){
   $('#theses small').textContent=state.records.filter(r=>r.section==='学位论文').length;
   $('#theses').classList.toggle('active',folder==='学位论文');
   $$('[data-mode-catalog]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modeCatalog===group));
-  pane.innerHTML=keys.map(k=>{
+  if(group==='tree')Hierarchy.draw(pane);
+  else pane.innerHTML=keys.map(k=>{
     const n=state.records.filter(r=>within(r,k)).length;
     return n?`<button data-folder-key="${esc(k)}" class="${k===folder?'active':''}"><span>${esc(k)}</span><small>${n}</small></button>`:'';
   }).join('')||'<p class="muted">暂无文献</p>';
@@ -273,7 +275,7 @@ async function syncLibrary(manual=false){
   if(!state)page.textContent='正在检查同步目录中的新增文献…';
   let report;
   try {
-    report=await api('sync',{});
+    report=await api('sync',{manual});
   }catch(e){
     report={warning:'同步未完成，仍可阅读已收录文献。'+e.message,errors:[]};
   }
@@ -293,7 +295,7 @@ async function syncLibrary(manual=false){
 }
 async function load(){
   state=await api('state');
-  await Promise.all([Organizer.hydrate(),LinkDesk.send(),ReadingStop.refresh().catch(()=>toast('断点暂不可用，请刷新重试'))]);
+  await Promise.all([Hierarchy.hydrate(),Organizer.hydrate(),LinkDesk.send(),ReadingStop.refresh().catch(()=>toast('断点暂不可用，请刷新重试'))]);
   Reading.hydrate();
   await StudioTabs.hydrate();
   void Inbox.refresh();
@@ -350,7 +352,7 @@ function pick(){
   const lookup=$('#lookup');
   lookup.oninput=()=>{
     const q=lookup.value.trim().toLowerCase();
-    const hits=state.records.filter(r=>!r.read_date && (nameMatches(r,q)||[r.journal,r.section,r.category,Organizer.searchTags(r).join(' '),r.project_names,r.origins,code(r.id)].join(' ').toLowerCase().includes(q)));
+    const hits=state.records.filter(r=>!r.read_date && (nameMatches(r,q)||[r.journal,r.section,r.category,...Hierarchy.names(r.id),Organizer.searchTags(r).join(' '),r.project_names,r.origins,code(r.id)].join(' ').toLowerCase().includes(q)));
     $('#matches').innerHTML=cards(hits,true)||'<p class="empty">没有匹配的未读或在读文献</p>';
   };
   lookup.oninput();lookup.focus();
@@ -509,7 +511,8 @@ function detail(id){
     ${aliasLabel(r)}<h2 class="paper-title">${esc(r.title)}</h2><p class="muted">${meta.map(esc).join('　·　')}</p>
     <div class="row">${deskButton(r)}${starButton(r)}${Reading.queueButton(r)}${pdfLink(r)}<button id="copy">${icon('copy')}复制笔记</button><button id="change">${icon('edit')}${hasDraft(id)?'继续编辑':'编辑'}</button>
       ${r.read_date?'':`<button class="primary" data-start="${id}">记录阅读</button>`}</div>
-    <div class="detail-actions">${r.pdf?`<button class="plain" data-study-atlas="${r.id}">${icon('atlas')}图表浏览</button>`:''}${r.pdf?`<button class="plain" id="compare-now">${icon('pair')}双篇对读</button>`:''}${r.pdf&&r.files.length?'<button class="plain" id="supp-now">正文与附件</button>':''}<button class="plain" id="export-ref">${icon('quote')}引用</button><button class="plain" data-to-paper="${id}">${icon('manuscript')}加入写作</button><button class="plain" data-rp-back="${id}">反向引用</button><button class="plain" data-open-network="${id}">${icon('network')}引用网络</button></div>
+    <div id="hc-memberships" class="muted">${esc(Hierarchy.names(r.id).join('　·　'))}</div>
+    <div class="detail-actions"><button id="hc-file" class="plain" data-paper="${r.id}">${Hierarchy.badge(r.id)}</button>${r.pdf?`<button class="plain" data-study-atlas="${r.id}">${icon('atlas')}图表浏览</button>`:''}${r.pdf?`<button class="plain" id="compare-now">${icon('pair')}双篇对读</button>`:''}${r.pdf&&r.files.length?'<button class="plain" id="supp-now">正文与附件</button>':''}<button class="plain" id="export-ref">${icon('quote')}引用</button><button class="plain" data-to-paper="${id}">${icon('manuscript')}加入写作</button><button class="plain" data-rp-back="${id}">反向引用</button><button class="plain" data-open-network="${id}">${icon('network')}引用网络</button></div>
     <details class="paper-tools"><summary>整理科研资料</summary><div class="row"><button class="plain" data-new-method="${id}">${icon('methods')}提取方法卡</button><button class="plain" data-new-evidence="${id}">记为证据</button><button class="plain" data-new-resource="${id}">关联数据资源</button></div></details>
     <section id="publication"></section>
     <div class="rating">组会汇报　<b>${r.meeting}</b></div>
@@ -524,6 +527,7 @@ function detail(id){
   Insight.relationships(r);
   relatedEditions(r.id);
   noteHistoryButton($('.detail-actions',modal),r.id);
+  $('#hc-file').onclick=()=>Hierarchy.assign([r.id]);
   $('#export-ref').onclick=()=>citations([id]);
   if($('#supp-now'))$('#supp-now').onclick=()=>openSupplement(r.id);
   if($('#compare-now'))$('#compare-now').onclick=()=>compareDesk(r.id);
@@ -562,6 +566,7 @@ function library(){
   if($('#batch-meta'))$('#batch-meta').onclick=webSettings;
   $('#sync').onclick=()=>state.folders.roots.length?syncLibrary(true):FolderSetup.show();
   if(folder.startsWith('project:'))addRename();
+  if(Hierarchy.custom(folder))Hierarchy.toolbar(folder);
   if(folder)$('#scope-filter').onclick=()=>go(advanced?'library':'search',folder);
   const input=(k,title,type='text')=>`<label class="field">${title}<input type="${type}" name="${k}" value="${esc(filters[k])}"></label>`;
   const select=(k,title,opts)=>`<label class="field">${title}<select name="${k}">${options(opts,filters[k],'全部')}</select></label>`;
@@ -592,7 +597,7 @@ function results(){
 }
 function matchesFilters(r,f){
   const like=(words,q)=>!q||words.join(' ').toLowerCase().includes(q.trim().toLowerCase());
-  return (!f.any||like([code(r.id),r.alias,r.title,r.journal,...Object.values(bookInfo(r)),r.section,r.category,Organizer.searchTags(r).join(' '),r.project_names,r.origins,r.supplements,...r.files.map(x=>code(x.id)),templateText(r),...notes.map(k=>r[k])],f.any)) &&
+  return (!f.any||like([code(r.id),r.alias,r.title,r.journal,...Object.values(bookInfo(r)),r.section,r.category,...Hierarchy.names(r.id),Organizer.searchTags(r).join(' '),r.project_names,r.origins,r.supplements,...r.files.map(x=>code(x.id)),templateText(r),...notes.map(k=>r[k])],f.any)) &&
     (!f.title||nameMatches(r,f.title.trim().toLowerCase()))&&(!f.journal||like([r.journal,bookInfo(r).journal],f.journal))&&(!f.text||like([templateText(r),...notes.map(k=>r[k])],f.text)) &&
     (!f.from||r.read_date>=f.from)&&(!f.to||r.read_date&&r.read_date<=f.to)&&
     (!f.year||yearsOf(r).includes(f.year))&&(!f.tag||Organizer.searchTags(r).includes(f.tag))&&

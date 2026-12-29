@@ -1,4 +1,4 @@
-"""Local PDF markup. Store page-relative coordinates, never write into a PDF."""
+"""Page-relative markup, revision checking and PDF interchange."""
 import json
 from flask import request, jsonify
 
@@ -88,6 +88,24 @@ def register(app):
 
     @app.route('/api/annotations/<int:num>', methods=['GET', 'POST'])
     def annotations_for_paper(num):
+        from reader.pdf import mark_sync
+        with mark_sync.gate:
+            with s.connect() as db:
+                s.paper(db,num)
+                files=[x[0] for x in db.execute("SELECT digest FROM papers WHERE (id=? OR parent_id=?) AND digest!=''",(num,num))]
+                if request.method=='POST':
+                    body=request.get_json()
+                    s.check_epoch(db,body)
+                    if body.get('digest') not in files:raise s.Conflict('对应 PDF 已变化。')
+                    files=[body['digest']]
+            for digest in files:
+                mark_sync.reconcile(digest)
+            result=modify_or_list(num,mark_sync)
+            if request.method=='POST':
+                mark_sync.reconcile(files[0])
+            return result
+
+    def modify_or_list(num,mark_sync):
         with s.connect() as db:
             if request.method == 'POST':
                 db.execute('BEGIN IMMEDIATE')
@@ -100,22 +118,28 @@ def register(app):
                 if not file:
                     raise s.Conflict('对应 PDF 已更换，请重新打开文章')
                 mark_id = body.get('id')
-                if mark_id:
-                    match = (mark_id, digest, body.get('rev'))
-                    if body.get('delete'):
-                        action = db.execute('DELETE FROM pdf_marks WHERE id=? AND digest=? AND rev=?', match)
-                    else:
-                        action = db.execute("""UPDATE pdf_marks SET page=?,style=?,tint=?,rects=?,quote=?,note=?,rev=rev+1
-                                              WHERE id=? AND digest=? AND rev=?""", (*_values(body), *match))
-                    if not action.rowcount:
-                        raise s.Conflict('批注已在其他窗口变更，请重新打开文章')
-                elif not body.get('delete'):
-                    action=db.execute("""INSERT INTO pdf_marks(digest,page,style,tint,rects,quote,note)
-                                  VALUES(?,?,?,?,?,?,?)""", (digest, *_values(body)))
-                if not body.get('delete'):
-                    from reader.workspace import trail
-                    kind='change' if mark_id else ('highlight' if body.get('style')=='highlight' else 'mark')
-                    trail.record(db,num,digest,int(body['page']),kind,mark_id or action.lastrowid)
+                if body.get('history') in ('undo','redo'):
+                    mark_sync.undo(db,digest,body['history']=='redo')
+                else:
+                    previous=mark_sync.snapshot(db,mark_id) if mark_id else None
+                    if not mark_id and body.get('delete'):raise ValueError('请选择要删除的批注。')
+                    if mark_id:
+                        match = (mark_id, digest, body.get('rev'))
+                        if body.get('delete'):
+                            action = db.execute('DELETE FROM pdf_marks WHERE id=? AND digest=? AND rev=?', match)
+                        else:
+                            action = db.execute("""UPDATE pdf_marks SET page=?,style=?,tint=?,rects=?,quote=?,note=?,rev=rev+1
+                                                  WHERE id=? AND digest=? AND rev=?""", (*_values(body), *match))
+                        if not action.rowcount:
+                            raise s.Conflict('批注已在其他窗口变更，请重新打开文章')
+                    elif not body.get('delete'):
+                        action=db.execute("""INSERT INTO pdf_marks(digest,page,style,tint,rects,quote,note)
+                                      VALUES(?,?,?,?,?,?,?)""", (digest, *_values(body)))
+                    if not body.get('delete'):
+                        from reader.workspace import trail
+                        kind='change' if mark_id else ('highlight' if body.get('style')=='highlight' else 'mark')
+                        trail.record(db,num,digest,int(body['page']),kind,mark_id or action.lastrowid)
+                    mark_sync.log(db,mark_id or action.lastrowid,digest,previous)
             else:
                 s.paper(db, num)
             marks = db.execute("""SELECT m.*,coalesce(t.topic,'') topic,s.solved_at

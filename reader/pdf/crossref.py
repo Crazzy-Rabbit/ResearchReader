@@ -32,12 +32,45 @@ heading=re.compile(r'^(?:\d+(?:\.\d+)*[.)]?\s*)?(?:abstract|introduction|backgro
 scan_lock=threading.Lock()
 
 
+division=re.compile(
+    r'^(?:(supplementary|supplemental|supp\.?|补充)\s*)?'
+    r'(appendix|app\.|附录|section|sec\.|章节|节|note|说明)\s*(?:[（(]\s*)?'
+    r'(?P<no>[A-Z]?\d{1,4}(?:[.-]\d{1,3}){0,3}[a-z]?|[A-Z](?:\.\d{1,3}){0,3})(?![a-z0-9])(?:[)）])?',re.I)
+short_heading=re.compile(r'^(S\d{1,4}(?:[.-]\d{1,3}){0,3})\s*[.、:：–—\-]?\s+(?=[A-Z\u3400-\u9fff])')
+def division_target(line):
+    m=division.match(line)
+    if not m:
+        short=short_heading.match(line)
+        if not short:return
+        num=short[1];prefix='S';kind='section';tail=line[short.end():]
+        raw=short[1]
+    else:
+        prefix,kind,num=m.groups()
+        tail=line[m.end():].strip()
+        raw=m[0]
+    if len(line)>210 or re.match(r'^(?:contains?|shows?|is|are|in|of|for|and|or|provides?|describes?|lists?|presents?|summari[zs]es?|from|to|was|were|will|gives?|details? the)\b|^[),，;]|^(?:见|给出|中|描述|为|所示|和|与)',tail,re.I):
+        return
+    ident='A' if kind.lower() in ('appendix','app.','附录') else 'N' if kind.lower() in ('note','说明') else 'S'
+    if ident=='S' and not (prefix or num.upper().startswith('S') or kind in ('节','章节')) and not num[0].isdigit():
+        return
+    num=num.upper()
+    if num.startswith('S') and len(num)>1 and num[1].isdigit():
+        if ident!='A':num=num[1:]
+        prefix='S'
+    # Named headings in a supplement may omit the word "Supplementary".
+    confidence=4 if re.match(r'[.:|：–—\-]',tail) else 3 if not tail or re.match(r'[A-Z\u3400-\u9fff]',tail) else 1
+    if re.search(r'\.{3,}\s*\d+$',tail):confidence=0
+    return dict(key=ident+num,part='',supplement='sup' if prefix else '',
+                title=line,confidence=confidence,raw=raw)
+
 def find_caption(line):
+    if re.fullmatch(r'(?:(?:supplementary|supplemental|supp\.?)\s+notes?|补充说明)\s*[:.]?',line,re.I):
+        return dict(key='N0',part='',supplement='sup',confidence=4,title=line,raw=line)
     if re.fullmatch(r'(?:(?:[A-Z]?\d+[.)]?)\s+)?(?:(?:supplementary|supplemental|supp\.?)\s+)?(?:(?:materials and |statistical )?methods?|补充方法|研究方法)\s*[:.]?',line,re.I):
         return dict(key='M0',part='',supplement='sup' if re.search(r'supp|补充',line,re.I) else '',confidence=4,title=line,raw=line)
     match=caption.match(line)
     if not match:
-        return
+        return division_target(line)
     prefix,kind,extra,num,part=match.groups()
     group='extended' if prefix and prefix.casefold().startswith('extended') else 'sup' if prefix or extra else ''
     letter={'t':'T','表':'T','f':'F','图':'F','m':'M','方':'M'}.get(kind[0].casefold(),'N')
@@ -121,6 +154,11 @@ def scan(path,digest,size,mtime_ns):
         outline=[]
         captions,refs=parse(extract_lines(doc),outline)
         bookmarks=[dict(title=title,page=n) for level,title,n in doc.get_toc() if 1<=n<=len(doc)]
+        for row in bookmarks:
+            anchor=find_caption(row['title'].strip())
+            if anchor and anchor['key'][0] in 'ASN' and not any(
+                    x['key']==anchor['key'] and x['page']==row['page'] for x in captions):
+                captions.append(dict(**anchor,page=row['page'],rect=None))
         return dict(total=len(doc),captions=[c for c in captions if c['key']!='M0'],
                     methods=[c for c in captions if c['key']=='M0'],refs=refs,outline=bookmarks or outline)
 
@@ -203,7 +241,7 @@ def register(app):
         if op not in ('pin','remove'):
             raise ValueError('不支持的定位操作。')
         key=data.get('label','')
-        if not isinstance(key,str) or not re.fullmatch(r'(?:sup|extended|main):[FTNM]\d{1,4}(?:-\d{1,3})?[a-z]?',key):
+        if not isinstance(key,str) or not re.fullmatch(r'(?:sup|extended|main):(?:[FTNM]\d{1,4}(?:-\d{1,3})?[a-z]?|[ASN](?:[A-Z]?\d{1,4}|[A-Z])(?:[.-]\d{1,3}){0,3}[A-Z]?)',key):
             raise ValueError('请选择有效的图表或补充说明编号。')
         page=data.get('page')
         if op=='pin':

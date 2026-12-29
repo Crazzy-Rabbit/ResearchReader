@@ -69,3 +69,7 @@ dialog.atlas-dialog > header { margin:0;padding:13px 17px 13px 22px;border-botto
   .atlas-dialog .at-kinds button { min-width:34px;padding:4px 6px; }
   .at-controls { padding:6px 4px 0; }
 }
+
+.at-parts{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 12px}
+.at-parts button{font-size:13px;min-width:29px;border-radius:8px;padding:4px 8px}
+.at-parts [aria-pressed=true]{background:var(--accent);color:white}

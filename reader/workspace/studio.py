@@ -100,7 +100,8 @@ def file_plan(db,items):
         if old==new:continue
         if new in targets or os.path.lexists(new):
             raise ValueError('目标重名，未覆盖任何文件。请更换别名。')
-        if s.digest(old)!=row['digest']:raise ValueError('原始 PDF 内容已改变，请先同步。')
+        from reader.pdf.mark_sync import state as sync_status
+        if s.digest(old) not in (row['digest'],sync_status(db,row['digest'])['actual']):raise ValueError('原始 PDF 内容已改变，请先同步。')
         paths[paths.index(src)]=str(new)
         targets.add(new)
         plan.append((old,new,'\n'.join(paths),num))

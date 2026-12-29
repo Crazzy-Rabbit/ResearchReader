@@ -34,6 +34,8 @@ def inspect_sources(rows):
     # Check only paths already recorded. Avoid walking arbitrary directories or UNC paths.
     found=defaultdict(set)
     issues=[]
+    with s.connect() as db:
+        native_hashes={actual:orig for orig,actual in db.execute('SELECT digest,actual FROM pdf_sources')}
     files={r['digest']:r['root'] for r in rows}
     covered={r['root'] for r in rows if r['kind']=='补充材料'}
     mentions={r['digest']:r['root'] for r in rows if r['id']==r['root'] and r['id'] not in covered}
@@ -51,7 +53,7 @@ def inspect_sources(rows):
                     seen[p]=s.digest(p)
                 except OSError:
                     seen[p]=None
-            digest=seen[p]
+            digest=native_hashes.get(seen[p],seen[p])
             if digest is None:
                 issues.append(dict(**info,type='lost',hint='来源不可访问，可能已移动或设备未连接'))
                 continue
@@ -108,7 +110,10 @@ def verified(r):
     if name and Path(name).name==name and name.lower().endswith('.pdf'):
         try:
             path=s.PDF/name
-            if s.digest(path)==r['digest']:return path
+            with s.connect() as db:
+                from reader.pdf.mark_sync import state
+                expected=state(db,r['digest'])['actual']
+            if s.digest(path) in (r['digest'],expected):return path
         except OSError:
             pass
     raise ValueError('原 PDF 已变更或无法访问，请先检查备份。')

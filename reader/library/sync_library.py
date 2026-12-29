@@ -74,7 +74,9 @@ def sync(root,by_folder=False):
                 if sha in omitted:
                     continue
                 with s.connect() as db:
-                    existing = db.execute("SELECT id,source FROM papers WHERE digest=?", (sha,)).fetchone()
+                    existing = db.execute("""SELECT p.id,p.source FROM papers p LEFT JOIN pdf_sources v
+                          ON p.digest=v.digest WHERE p.digest=? OR v.actual=? ORDER BY p.digest=? DESC LIMIT 1""",
+                          (sha,sha,sha)).fetchone()
                     if existing:
                         sources, moved = relocated(existing["source"], root, path)
                         db.execute("UPDATE papers SET source=? WHERE id=?", (sources, existing["id"]))

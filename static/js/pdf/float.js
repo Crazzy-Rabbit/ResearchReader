@@ -281,16 +281,39 @@ const Floating=(()=>{
     return box;
   }
 
-  function crop(r,item,after){
+  function partCaption(title,key){
+    const enclosed=Array.from(title.matchAll(/\(([a-z])\)\s*/gi));
+    const labels=enclosed.length?enclosed:Array.from(title.matchAll(/(?:^|(?<=[.:;|])\s+)\b([a-z])[,.:|]\s+/gi));
+    const i=labels.findIndex(m=>(m[1]||m[2]).toLowerCase()===key);
+    if(i<0)return '';
+    return title.slice(labels[i].index+labels[i][0].length,labels[i+1]?.index).trim();
+  }
+  function crop(r,item,after,part){
+    const panel=part!==undefined,old=item.parts?.[part],epoch=state.epoch;
+    const letter=part||Array.from('abcdefghijklmnopqrstuvwxyz').find(c=>!item.parts?.[c])||'';
     const row=session(r,item);
     const box=windowBox('crop',summary(r,item),`
       <div class="af-sheet"><div class="af-canvas"><img alt="整页图像" draggable="false"><i hidden></i></div></div>
-      <div class="af-save"><small>拖动框选图表所在区域，只调整显示范围。</small>
+      ${panel?`<div class="af-part-fields"><label>子图 <input aria-label="子图编号" maxlength="1" value="${letter}" ${old?'readonly':''}></label>
+        <textarea maxlength="5000" rows="2" aria-label="子图图注" placeholder="子图图注（可编辑）">${esc(old?.caption??partCaption(item.title,letter))}</textarea></div>`:''}
+      <div class="af-save"><small>${panel?'在整页上拖动框选子图，可修改图注。':'拖动框选图表所在区域，只调整显示范围。'}</small>
       <button class="plain" data-crop-reset>恢复自动裁切</button><button class="primary" data-crop-save disabled>保存范围</button></div>`);
     const q=s=>$(s,box),canvas=q('.af-canvas'),img=q('img'),border=q('i'),saveBtn=q('[data-crop-save]'),reset=q('[data-crop-reset]');
     img.src=image(r,item,'page');
     img.onerror=()=>q('small').textContent='整页读取失败，请返回原文核对。';
-    let point,area=row.box;
+    let point,area=panel?old?.box:row.box;
+    if(panel){
+      box.classList.add('af-part');
+      saveBtn.textContent='保存子图';
+      reset.textContent='移除子图';reset.hidden=!old;
+      const field=q('input'),note=q('textarea');
+      let edited=false;
+      note.oninput=()=>edited=true;
+      field.oninput=()=>{
+        field.value=field.value.toLowerCase().replace(/[^a-z]/g,'');
+        if(!edited)note.value=partCaption(item.title,field.value);
+      };
+    }
     reset.disabled=!area;
     function draw(){
       border.hidden=!area;
@@ -317,13 +340,23 @@ const Floating=(()=>{
     async function apply(value){
       box.inert=true;
       try{
+        if(panel){
+          const key=q('input').value;
+          if(!key)throw Error('请填写子图编号 a 到 z。');
+          const res=await api('atlas/'+r.id,{epoch,digest:item.f.digest,index:item.index,
+            label:item.label,page:item.page,op:value?'part-save':'part-remove',part:key,
+            stamp:old?.stamp||'',box:value,caption:q('textarea').value});
+          item.parts=res.parts;
+          if(box.open){box.close();after(value?key:'');}
+          return;
+        }
         await save(row,value);
         if(!box.open)return;
         box.close();after();
       }catch(err){q('small').textContent=err.message;}
       finally{box.inert=false;}
     }
-    saveBtn.onclick=()=>apply(area);reset.onclick=()=>apply(null);
+    saveBtn.onclick=()=>apply(area);reset.onclick=()=>{if(!panel||confirm('移除此子图的框选和图注？已收藏的副本将保留。'))apply(null);};
   }
   function compare(r,item){
     const parent=$('.atlas-dialog[open]');

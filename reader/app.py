@@ -35,9 +35,15 @@ HOST = f"127.0.0.1:{PORT}"
 URL = "http://" + HOST
 app = Flask(__name__, static_folder=str(s.ROOT / "static"), static_url_path="/static")
 annotations.register(app)
+from reader.pdf import mark_sync
+mark_sync.register(app)
+from reader.library import watch
+watch.register(app)
 folders.register(app)
 from reader.library import linkdesk
 linkdesk.register(app)
+from reader.library import hierarchy
+hierarchy.register(app)
 from reader.workspace import readingplus
 from reader.pdf import relocate
 readingplus.register(app)
@@ -169,6 +175,9 @@ def status():
 @app.post("/api/sync")
 def sync_reference():
     report = folders.sync_all()
+    if request.get_json(silent=True) and request.json.get("manual"):
+        watch.reread=True
+        watch.wakeup.set()
     if report["files"] or report["duplicates"] or report.get("moved"):
         backup_wakeup.set()
     online.start()

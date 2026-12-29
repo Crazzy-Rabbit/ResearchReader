@@ -91,8 +91,12 @@ def migrate_times(db):
     methods.init(db)
     publications.init(db)
     annotations.init(db)
+    from reader.pdf import mark_sync
+    mark_sync.init(db)
     from reader.library import linkdesk
     linkdesk.init(db)
+    from reader.library import hierarchy
+    hierarchy.init(db)
     from reader.pdf import lens
     lens.init(db)
     from reader.workspace import folio

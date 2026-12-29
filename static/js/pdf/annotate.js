@@ -47,6 +47,7 @@ function initAnnotations(container,r,files,activeFile,getDoc){
     <button id="draw-line" title="在 PDF 上拖动画线" aria-label="画线">${svg('M4 16L16 4M2 15L5 18M15 2L18 5')}</button>
     <button id="clip-pdf" aria-label="框选截图" title="框选原文至快照、对照、笔记或图表">${svg('M5 7V4h3m4 0h3v3m0 6v3h-3m-4 0H5v-3M4 10H1m18 0h-3')}框选</button>
     <button id="mark-list" title="选中文字即可高亮、划线、添加批注或摘录">批注</button>
+    <button data-pdf-sync aria-label="PDF 批注同步与撤销" title="PDF 批注同步与撤销">${svg('M3 8a7 7 0 0 1 12-3l2 2m0-5v5h-5m5 5a7 7 0 0 1-12 3l-2-2m0 5v-5h5')}</button>
     </span>`);
   reader.insertAdjacentHTML('beforeend',`
     <div class="mark-popup" hidden role="toolbar" aria-label="标注和摘录"></div>
@@ -141,9 +142,14 @@ function initAnnotations(container,r,files,activeFile,getDoc){
     refresh(e.detail.rows);
   }
   workspace.addEventListener('annotationchange',changedElsewhere);
-  const read=++serial;
-  api(endpoint).then(rows=>{if(read===serial&&!disposed)refresh(rows);})
-    .catch(()=>notify('批注暂未加载，请重新打开文献'));
+  async function reload(){
+    if(saving||disposed)return;
+    const read=++serial;
+    const rows=await api(endpoint);
+    if(read===serial&&!disposed)refresh(rows);
+  }
+  const syncState=PDFSync.bind(reader,activeFile,save,reload);
+  reload().catch(()=>notify('批注暂未加载，请重新打开文献'));
   async function save(mark,inline=false){
     if(saving){
       if(inline)throw Error('其他批注正在保存，请稍后再试。');
@@ -157,11 +163,14 @@ function initAnnotations(container,r,files,activeFile,getDoc){
       refresh(rows);
       if(!inline){reset();panel.close();window.getSelection()?.removeAllRanges();}
       workspace.dispatchEvent(new CustomEvent('annotationchange',{detail:{from:reader,paper:r.id,rows}}));
-      notify(mark.delete?'已删除批注':'批注已保存到本机',1450);
+      const result=await syncState().catch(()=>null);
+      const title=mark.history==='undo'?'已撤销批注':mark.history==='redo'?'已重做批注':mark.delete?'已删除批注':'已保存批注';
+      if(result?.error)notify('已存入文献库。'+result.error,6500);
+      else notify(title+(result?.enabled?(result?.source?' · 原 PDF 已同步':' · 批注副本已同步'):' · 仅文献库'),1800);
     }catch(err){
       if(inline)throw err;
       if(disposed)return;
-      if(live.hidden)notify(err.message);
+      if(live.hidden||mark.history)notify(err.message);
       else{
         $('.mark-error',live)?.remove();
         const warning=document.createElement('span');

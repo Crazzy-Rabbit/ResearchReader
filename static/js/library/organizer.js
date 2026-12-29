@@ -30,7 +30,7 @@ const Organizer=(()=>{
     if(result.epoch!==state.epoch)throw new Error('文献库已更新，请刷新。');
     update(result);
   }
-  const nameOf=k=>k.startsWith('project:')?state.projects.find(p=>p.id===+k.slice(8))?.name:k==='★'?'我的收藏':k;
+  const nameOf=k=>Hierarchy.custom(k)?Hierarchy.name(k):k.startsWith('project:')?state.projects.find(p=>p.id===+k.slice(8))?.name:k==='★'?'我的收藏':k;
   function pins(){
     let nav=$('#org-pins');
     if(!nav){

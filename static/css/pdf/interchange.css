@@ -1,0 +1,12 @@
+.ps-box.lk-dialog{width:min(490px,93vw)}
+.ps-section{display:grid;gap:12px;font-size:14px;overflow-wrap:anywhere}
+.ps-history,.ps-actions,.ps-section label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ps-history{padding-bottom:15px;border-bottom:1px solid #8492a533}
+.ps-history small{margin-left:auto}
+.ps-section p,.ps-history small,.ps-section [role=status]{font-size:12px;line-height:1.7;margin:0;color:var(--muted)}
+.ps-section input{margin:0;width:16px;accent-color:#3866c3}
+.ps-section strong{font-size:13px}
+.ps-actions button{font-size:12px;padding:5px 8px}
+.sync-problem{color:#c7642a!important}
+.ink-tools [data-pdf-sync]{width:24px;padding:3px}
+.ink-tools [data-pdf-sync] svg{width:15px;height:15px}

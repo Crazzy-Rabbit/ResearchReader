@@ -88,7 +88,7 @@ const LinkDesk=(()=>{
     const item=old||{...(scoped?filters:{}),scope:scoped&&!folder.startsWith('smart:')?folder:''};
     const input=(k,t,type='text')=>`<label>${t}<input name="${k}" type="${type}" value="${esc(item[k]||'')}"></label>`;
     const sel=(k,t,opts)=>`<label>${t}<select name="${k}"><option value="">全部</option>${opts.map(([id,v])=>`<option value="${esc(id)}" ${id===item[k]?'selected':''}>${esc(v)}</option>`).join('')}</select></label>`;
-    const scopes=[...state.sections,'学位论文',...categories().filter(pubName)].map(x=>[x,x]).concat(state.projects.map(p=>['project:'+p.id,p.name]),[['★','我的收藏']]);
+    const scopes=[...state.sections,'学位论文',...categories().filter(pubName)].map(x=>[x,x]).concat(Hierarchy.pathList(), state.projects.map(p=>['project:'+p.id,p.name]),[['★','我的收藏']]);
     if(item.scope&&!scopes.some(x=>x[0]===item.scope))scopes.push([item.scope,item.scope]);
     const box=TempStack.panel(old?'编辑动态集合':'新建动态集合',`<form id="smart-form">
       ${old?input('name','集合名称'):`<div class="lk-grid">${input('name','集合名称')}

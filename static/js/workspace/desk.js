@@ -1,6 +1,7 @@
 'use strict';
 const readStates=['未读','在读','已读','精读'];
 function scopeName(){
+  if(Hierarchy.custom(folder))return Hierarchy.name(folder)||'我的分类';
   if(folder.startsWith('smart:'))return LinkDesk.get(folder)?.name||'动态集合';
   return folder==='★'?'我的收藏':folder.startsWith('project:')?state.projects.find(p=>p.id===+folder.slice(8))?.name:folder;
 }
@@ -370,7 +371,9 @@ function attachReader(pane,r,source=null){
   folio.onchange=()=>jump(folio.value);
   folio.onkeydown=e=>{if(e.key==='Enter')folio.blur();};
   pane.turn=turn;
+  let lastMotion=0;
   container.onscroll=()=>{
+    lastMotion=performance.now();
     schedule();
     if(!doc||!vis)return;
     if(columns.mode()==='column'){
@@ -398,7 +401,7 @@ function attachReader(pane,r,source=null){
     let render,text,alive=true,pg,canvas;
     el.stop=()=>{
       alive=false;render?.cancel();text?.cancel();
-      if(canvas)canvas.width=canvas.height=0;
+      if(canvas&&canvas!==el.hold)canvas.width=canvas.height=0;
       el.replaceChildren();el.stop=null;pg?.cleanup();
     };
     try{
@@ -423,19 +426,27 @@ function attachReader(pane,r,source=null){
       const position=container.children[current-1]?.offsetTop;
       el.style.height=viewport.height+'px';
       if(before&&Math.abs(delta)>1)container.scrollTop+=container.children[current-1].offsetTop-position;
-      const dpr=Math.min(Math.max(devicePixelRatio,1.75),3,Math.sqrt(14000000/(viewport.width*viewport.height)),12500/Math.max(viewport.width,viewport.height));
+      const budget=copy?4500000:7000000;
+      const dpr=Math.min(Math.max(devicePixelRatio,1.25),2.25,Math.sqrt(budget/(viewport.width*viewport.height)),11000/Math.max(viewport.width,viewport.height));
       canvas=document.createElement('canvas');
       canvas.width=Math.ceil(viewport.width*dpr);canvas.height=Math.ceil(viewport.height*dpr);
       const layer=document.createElement('div');layer.className='textLayer';
       layer.style.setProperty('--total-scale-factor',String(scale*pg.userUnit));
-      el.replaceChildren(canvas,layer);
-      render=pg.render({canvas,viewport,transform:[dpr,0,0,dpr,0,0]});
+      const preview=el.querySelector('canvas.zoom-preview');
+      if(!preview)el.replaceChildren(canvas,layer);
+      render=pg.render({canvas,viewport,annotationMode:pdfjs.AnnotationMode.DISABLE,transform:[dpr,0,0,dpr,0,0]});
       await render.promise;
       if(!alive)return;
+      if(preview){el.replaceChildren(canvas,layer);preview.width=preview.height=0;}
       canvas.dataset.rendered='true';
       if(+el.dataset.n===current)space.dispatchEvent(new Event('locationchange'));
       ink.paint(el);
       if(source?.proof&&source.digest===file.digest&&source.page===+el.dataset.n)Trace.paint(el,source.proof);
+      // Text, links and geometry can wait during a fling. Never delay the next canvas.
+      async function textLayer(){
+      while(scrolling()&&performance.now()-lastMotion<95&&alive)
+        await new Promise(done=>setTimeout(done,105));
+      if(!alive)return;
       const runs=await pg.getTextContent();
       if(!alive)return;
       text=new pdfjs.TextLayer({textContentSource:runs,container:layer,viewport});
@@ -443,6 +454,8 @@ function attachReader(pane,r,source=null){
       if(!alive)return;
       alignText(text.textDivs,runs.items,scale*pg.userUnit);
       utils.paintMatches(el);ink.linkFigures(el);
+      }
+      textLayer().catch(()=>{if(alive)layer.replaceChildren();});
     }catch(err){
       if(alive&&!text)el.textContent='本页无法显示，请使用“单独打开”。';
     }
@@ -466,6 +479,9 @@ function attachReader(pane,r,source=null){
   function arrange(){
     if(!doc||!initial||!container.clientWidth)return;
     clearTimeout(zoomTimer);container.classList.remove('wheel-zoom');
+    const old=container.children[current-1];
+    const preview=old?.querySelector('canvas[data-rendered],canvas.zoom-preview');
+    if(preview){old.hold=preview;preview.classList.add('zoom-preview');delete preview.dataset.rendered;}
     wipe();
     const full=(container.clientWidth-24-(spread()-1)*12)/spread();
     const pageFit=Math.floor((container.clientHeight-24)*initial.width/initial.height);
@@ -482,6 +498,7 @@ function attachReader(pane,r,source=null){
       el.style.cssText='width:'+w+'px;height:'+height+'px';frag.append(el);
     }
     container.append(frag);displayRow(current);
+    if(preview)container.children[current-1]?.append(preview);
     // Drop obsolete jobs on fast scrolling. Keep the current page ahead of prefetch.
     const pending=new Set(),retained=new Set();
     let running=0;
@@ -508,7 +525,7 @@ function attachReader(pane,r,source=null){
         el.stop?.();retained.delete(el);
       }
       drain();
-    },{root:container,rootMargin:'400px 0px'});
+    },{root:container,rootMargin:'720px 0px'});
     for(const el of container.children)vis.observe(el);
     jump(current,false,columns.side());showScale();
   }
@@ -615,7 +632,7 @@ function attachReader(pane,r,source=null){
     columns.reset();
     container.dataset.tone=prefs.tone;
     const url='/api/pdf/'+file.id, root='/static/pdfjs/';
-    parts['external'].href=url;
+    parts['external'].href='/api/annotated/'+file.id;
     container.textContent='正在打开本地 PDF…';
     try{
       pdfjs=await import('/static/pdfjs/build/pdf.min.mjs');

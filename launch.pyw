@@ -59,6 +59,7 @@ def main():
             owner = True
             threading.Thread(target=server.run, daemon=True).start()
             threading.Thread(target=app.daily_backup, daemon=True).start()
+            threading.Thread(target=app.watch.run, daemon=True).start()
             if not active():
                 raise RuntimeError("无法连接本地文献库。")
     reuse = "--reuse-window" in sys.argv

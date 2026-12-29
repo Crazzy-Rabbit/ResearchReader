@@ -86,26 +86,7 @@ const ReadingPlus=(()=>{
     };
     btn.onclick=()=>{$('[role=alert]',box).textContent='';go();};
   }
-  const defaults={pan:'Space',clip:'KeyC',line:'KeyL',prev:'KeyJ',next:'KeyK',side:true};
-  const labels={pan:'按住平移',clip:'按住框选',line:'按住画线',prev:'上一页',next:'下一页'};
-  let prefs={...defaults};
-  try{Object.assign(prefs,JSON.parse(localStorage.getItem('reading.shortcuts')));}catch{}
-  function keys(){
-    const box=panel('阅读手势与快捷键',`<small>双击图表放大，文字或公式上按 Alt 双击。拖动放大图可平移。</small>
-      <div class="rp-keymap"></div><label><input type="checkbox"> 鼠标侧键后退 / 前进</label>
-      <p>在阅读器内生效。输入笔记时不触发，按住工具键拖动后松开即可退出。</p>
-      <footer><button data-reset>恢复默认</button><button class="primary" data-apply>保存</button></footer>`);
-    function draw(obj){
-      $('.rp-keymap',box).innerHTML=Object.keys(labels).map(k=>`<label>${labels[k]}<select data-code="${k}">${['','Space',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x=>'Key'+x)].map(x=>`<option value="${x}" ${x===obj[k]?'selected':''}>${x==='Space'?'空格':x.slice(3)||'关闭'}</option>`).join('')}</select></label>`).join('');
-      $('input',box).checked=obj.side;
-    }
-    draw(prefs);$('[data-reset]',box).onclick=()=>draw(defaults);
-    $('[data-apply]',box).onclick=()=>{
-      const cfg=Object.fromEntries($$('select',box).map(s=>[s.dataset.code,s.value])),codes=Object.values(cfg).filter(Boolean);
-      if(new Set(codes).size!==codes.length){$('[role=alert]',box).textContent='每个按键只能分配一次';return;}
-      prefs={...cfg,side:$('input',box).checked};localStorage.setItem('reading.shortcuts',JSON.stringify(prefs));box.close();
-    };
-  }
+  function keys(){ReaderKeys.settings();}
   function gestures(space,focus){
     const stop=new AbortController(),on=(el,event,fn)=>el.addEventListener(event,fn,{capture:true,signal:stop.signal});
     const free=()=>space.isConnected&&!$('dialog[open]:not(#modal)')&&!$(':popover-open')&&!document.activeElement?.closest('input,select,textarea,[contenteditable=true],[role=textbox]');
@@ -116,16 +97,12 @@ const ReadingPlus=(()=>{
       if(tool&&view.dataset.ink===kind)tool.click();
       view.classList.remove('rp-pan');held=drag=null;
     }
-    on(window,'keydown',e=>{
-      if(!free()||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
-      if(e.code==='Space'&&e.target.closest('button:focus-visible'))return;
-      const kind=Object.keys(labels).find(k=>prefs[k]===e.code);
-      if(!kind)return;
-      const pane=focus(),view=$('[data-part=paper-view]',pane);if(!view)return;
-      e.preventDefault();e.stopImmediatePropagation();if(held||e.repeat||view.dataset.ink)return;
-      if(kind==='next'||kind==='prev'){pane.turn(kind==='next'?1:-1);return;}
+    on(space,'readerhold',e=>{
+      const {kind,code}=e.detail;
+      const pane=focus(),view=$('[data-part=paper-view]',pane);
+      if(!view||held||view.dataset.ink)return;
       const tool=kind==='pan'?null:$('[data-part='+(kind==='clip'?'clip-pdf':'draw-line')+']',pane);
-      held={code:e.code,view,tool,kind};
+      held={code,view,tool,kind};
       if(tool)tool.click();else view.classList.add('rp-pan');
     });
     on(window,'keyup',e=>{if(held?.code===e.code)release();});
@@ -139,7 +116,7 @@ const ReadingPlus=(()=>{
     on(space,'pointerup',e=>{if(drag){e.stopImmediatePropagation();drag=null;}});
     on(space,'pointercancel',release);
     for(const event of ['mousedown','mouseup','auxclick'])on(space,event,e=>{
-      if(!prefs.side||![3,4].includes(e.button)||!free())return;
+      if(!ReaderKeys.side()||![3,4].includes(e.button)||!free())return;
       e.preventDefault();e.stopImmediatePropagation();if(event==='mouseup')Scenes.travel(e.button===3);
     });
     space.addEventListener('readerclose',()=>{release();stop.abort();},{once:true});

@@ -14,6 +14,18 @@ const Crossref=(()=>{
     for(const m of text.matchAll(/\b(?:supplementary|supplemental|supp\.?)\s+(?:(?:materials and|statistical)\s+)?methods?\b|补充方法/gi)){
       if(!found.some(f=>f.start<=m.index&&f.end>m.index))found.push({start:m.index,end:m.index+m[0].length,raw:compact(m[0]),key:'M0',part:'',supplement:'sup'});
     }
+    // "Appendix B", "Supplementary Section 2.1" and "Section S1" across PDF spans.
+    const sections=/(?<![a-z0-9])(?:(supplementary|supplemental|supp\.?|补充)\s*)?(appendix|app\.|附录|section|sec\.|章节|节)\s*[（(]?\s*([a-z]?\d{1,4}(?:[.-]\d{1,3}){0,3}[a-z]?|[a-z](?:\.\d{1,3}){0,3})(?![a-z0-9])/gi;
+    for(const m of text.matchAll(sections)){
+      const appendix=/^(app|附)/i.test(m[2]),suffix=text.slice(m.index+m[0].length,m.index+m[0].length+72);
+      const tag=m[3].toUpperCase(),supplement=!!m[1]||/^S\d/.test(tag)||/^\s+(?:of|in)\s+(?:the\s+)?supp(?:lement|\.|lementary)/i.test(suffix);
+      if(!appendix&&!supplement&&!/^\d/.test(tag))continue;
+      found.push({raw:compact(m[0]),start:m.index,end:m.index+m[0].length,part:'',
+        key:appendix?'A'+tag:'S'+tag.replace(/^S(?=\d)/,''),supplement:supplement||appendix?'sup':''});
+    }
+    for(const m of text.matchAll(/(?<![a-z0-9])(?:supplementary|supplemental|supp\.?|补充)\s*(?:notes?|说明|注)(?![a-z]|\s+[sS]?\d)/gi)){
+      if(!found.some(f=>f.start<=m.index&&f.end>m.index))found.push({start:m.index,end:m.index+m[0].length,raw:compact(m[0]),key:'N0',part:'',supplement:'sup'});
+    }
     return found;
   }
   const fileName=(f,r)=>f===r?'正文':f.edition_name||(f.source||f.pdf||f.kind).split('\n')[0].split(/[\\/]/).at(-1);
@@ -166,7 +178,7 @@ const Crossref=(()=>{
         try{data=await index(f,origin);}catch{continue;}
         for(const x of (ref.key==='M0'?data.methods||[]:data.captions)){
           if(x.key!==ref.key||x.part&&ref.part&&x.part!==ref.part)continue;
-          const inferred=ref.supplement==='sup'&&!x.supplement&&attachments.includes(f);
+          const inferred=ref.supplement==='sup'&&!x.supplement&&(attachments.includes(f)||ref.key.startsWith('A'));
           if(x.supplement!==ref.supplement&&!inferred)continue;
           const score=x.confidence*4+(ref.part===x.part?2:0)+Number(!inferred)+
             Number(ref.supplement?attachments.includes(f):origin===f);
@@ -182,7 +194,7 @@ const Crossref=(()=>{
       const origin=activeFile(),box=document.createElement('dialog');dialog=box;
       const name=f=>fileName(f,r);
       const q=s=>$(s,box);
-      const tabs=[['files','附件目录'],['refs','参考文献'],['back','反向引用'],['links','图表与说明']];
+      const tabs=[['files','附件目录'],['refs','参考文献'],['back','反向引用'],['links','图表与章节']];
       box.className='xr-panel';
       box.innerHTML=`<header><b>${code(r.id)} · 文内链接</b><button class="plain" data-xr-close title="关闭">${icon('close')}</button></header>
       <div class="xr-tabs">${tabs.map(([id,label])=>`<button data-xr-tab="${id}">${label}</button>`).join('')}</div>
@@ -262,7 +274,7 @@ const Crossref=(()=>{
         }
       }
       async function linksView(token,initial){
-        content.innerHTML=`<form class="xr-find"><input type="search" placeholder="如 Supplementary Table 1、图 3、Note 2" aria-label="图表或补充说明编号" maxlength="100" required><button>定位</button></form>
+        content.innerHTML=`<form class="xr-find"><input type="search" placeholder="如 Appendix B、Section S1、Note 2、图 3" aria-label="图表或补充说明编号" maxlength="100" required><button>定位</button></form>
           <div class="xr-result"></div>`;
         const form=q('.xr-find'),input=q('.xr-find input'),area=q('.xr-result');
         form.onsubmit=e=>{
@@ -401,6 +413,16 @@ const Crossref=(()=>{
           }
           panel('links',ref);return;
         }
+        if(/^[AS]/.test(reference.key)){
+          const token=++navigation;
+          const hits=await candidates(f,reference,true);
+          if(disposed||getDoc()!==doc||token!==navigation)return;
+          const chosen=pins.get(f.digest)?.[key(reference)];
+          const strong=hits.filter(x=>x.confidence>=3);
+          if(chosen&&fileOf(chosen.digest)){jump(chosen,true);return;}
+          if(strong.length===1){jump(strong[0],true);return;}
+          if(!strong.length&&button.dest)return nativeJump(button.dest,doc);
+        }
         if(!reference.supplement&&/^[FT]/.test(reference.key)){
           const token=++navigation;
           try{
@@ -409,6 +431,7 @@ const Crossref=(()=>{
             const ix=data.items.findIndex(x=>x.label==='main:'+reference.key);
             if(ix>=0&&!data.saved?.includes(key(reference))){
               const item={...data.items[ix],index:ix,f};
+              if(item.parts?.[reference.part])return Atlas.open(r.id,f.digest,item.label,reference.part);
               Floating.pin(r,item,()=>jump({digest:f.digest,page:item.page,rect:item.rect},true),
                            ()=>panel('links',reference),pane);
               return;
@@ -463,9 +486,12 @@ const Crossref=(()=>{
         text+=node.nodeValue+(span.nextSibling?.nodeName==='BR'?'\n':'');
       }
       const formulas=Equations.refs(text);
-      const refs=[...Folio.refs(text),...formulas,...captions(text),...citations(text,ranges).filter(
+      const titles=captions(text);
+      const refs=[...Folio.refs(text).filter(x=>x.math!=='appendix'||!titles.some(o=>o.key.startsWith('A')&&o.start<x.end&&o.end>x.start)),...formulas,...titles,...citations(text,ranges).filter(
         c=>!formulas.some(a=>a.start<c.end&&a.end>c.start))];
       const base=sheet.getBoundingClientRect();
+      // Measure all text ranges before inserting buttons to avoid a layout pass per citation.
+      let targets=document.createDocumentFragment();
       const add=(ref,x,y,w,h)=>{
         const b=document.createElement('button');
         b.className='figure-link';b.type='button';b.xr=ref;
@@ -477,7 +503,7 @@ const Crossref=(()=>{
         b.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
         b.onclick=e=>{if(ref.key&&e.shiftKey)panel('links',ref);else followLink(ref,b,doc);};
         b.onfocus=()=>indicate(b);b.onblur=()=>indicate(null);
-        buttons.push({b,x,y,w,h});sheet.append(b);
+        buttons.push({b,x,y,w,h});targets.append(b);
         return b;
       };
       for(const ref of refs){
@@ -494,6 +520,8 @@ const Crossref=(()=>{
         }
         for(const rect of boxes)add(ref,rect.left-base.left,rect.top-base.top,rect.right-rect.left,rect.height);
       }
+      sheet.append(targets);
+      targets=sheet;
       sheetLabels.set(sheet,buttons);
       nativeAnnotations(doc,sheet,layer,base,buttons,add);
     }
