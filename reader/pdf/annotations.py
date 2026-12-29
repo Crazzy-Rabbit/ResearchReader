@@ -1,5 +1,6 @@
 """Page-relative markup, revision checking and PDF interchange."""
 import json
+import uuid
 from flask import request, jsonify
 
 
@@ -29,7 +30,7 @@ def _values(body):
         raise ValueError('批注样式无效')
     rects = body.get('rects')
     if not isinstance(rects, list) or not 1 <= len(rects) <= 5000:
-        raise ValueError('请在单页内选中一段文字或画线')
+        raise ValueError('请选择一段文字或画线。选区过长时请分段标注。')
     for r in rects:
         if (not isinstance(r, list) or len(r) != 4 or
                 not all(type(c) in (float, int) and 0 <= c <= 1 for c in r) or
@@ -39,6 +40,36 @@ def _values(body):
     if not all(isinstance(c, str) and len(c) <= 100000 for c in (quote, note)):
         raise ValueError('批注内容过长')
     return page, style, tint, json.dumps(rects, separators=(',', ':')), quote, note
+
+
+def _selection(body, path):
+    """Validate one contiguous selection before creating any per-page PDF mark."""
+    import pikepdf
+    pages = body['pages']
+    if (not isinstance(pages, list) or not 2 <= len(pages) <= 80 or
+            body.get('style') not in ('highlight', 'underline') or
+            any(k in body for k in ('id', 'delete', 'history'))):
+        raise ValueError('请选择连续页面里的文字。')
+    values = []
+    for part in pages:
+        if not isinstance(part, dict) or set(part) != {'page', 'quote', 'rects'}:
+            raise ValueError('跨页批注内容无效。')
+        # A comment belongs to the beginning of a quotation. Do not repeat it on each page.
+        item = _values(dict(part, style=body['style'], tint=body.get('tint'),
+                            note='' if values else body.get('note', '')))
+        if not item[4].strip() or (values and item[0] <= values[-1][0]):
+            raise ValueError('跨页批注的顺序或内容无效。')
+        values.append(item)
+    if values[-1][0] - values[0][0] >= 80:
+        raise ValueError('一次最多标注 80 页，请分段选择。')
+    try:
+        with pikepdf.Pdf.open(path) as doc:
+            count = len(doc.pages)
+    except (pikepdf.PdfError, OSError, pikepdf.PasswordError) as exc:
+        raise ValueError('无法核对原文页码，请重新打开 PDF。') from exc
+    if values[-1][0] > count:
+        raise ValueError('页码超出了当前 PDF。')
+    return values
 
 
 def register(app):
@@ -113,12 +144,21 @@ def register(app):
                 s.check_epoch(db, body)
                 s.paper(db, num)
                 digest = body.get('digest')
-                file = db.execute("""SELECT id FROM papers WHERE digest=? AND digest!=''
+                file = db.execute("""SELECT id,pdf FROM papers WHERE digest=? AND digest!=''
                                      AND (id=? OR parent_id=?)""", (digest, num, num)).fetchone()
                 if not file:
                     raise s.Conflict('对应 PDF 已更换，请重新打开文章')
                 mark_id = body.get('id')
-                if body.get('history') in ('undo','redo'):
+                if 'pages' in body:
+                    from reader.workspace import trail
+                    batch = uuid.uuid4().hex
+                    for values in _selection(body, s.PDF / file['pdf']):
+                        mark = db.execute("""INSERT INTO pdf_marks(digest,page,style,tint,rects,quote,note)
+                                          VALUES(?,?,?,?,?,?,?)""", (digest, *values)).lastrowid
+                        kind = 'highlight' if values[1] == 'highlight' else 'mark'
+                        trail.record(db,num,digest,values[0],kind,mark)
+                        mark_sync.log(db,mark,digest,None,batch=batch)
+                elif body.get('history') in ('undo','redo'):
                     mark_sync.undo(db,digest,body['history']=='redo')
                 else:
                     previous=mark_sync.snapshot(db,mark_id) if mark_id else None

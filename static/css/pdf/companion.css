@@ -1,0 +1,33 @@
+.cp-symbol,.cp-choices{
+  position:absolute;z-index:14;max-width:calc(100% - 12px);
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
+  box-shadow:0 6px 26px #152a5021;border-radius:12px;font-size:13px;
+}
+.cp-symbol{width:324px;padding:10px 13px;max-height:calc(100% - 10px);overflow:auto}
+.cp-symbol-head,.cp-symbol-foot{display:flex;align-items:center;gap:9px}
+.cp-symbol-head strong{font-size:16px;overflow-wrap:anywhere}
+.cp-symbol-head span{color:var(--muted);font-size:12px;white-space:nowrap}
+.cp-symbol p{
+  margin:6px 0 9px;line-height:1.55;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;
+}
+#modal .cp-symbol button,#modal .pair-title .cp-switch,#modal .pair-title .cp-match button{
+  flex:none;color:var(--muted);font-size:12px;padding:3px 6px;min-height:24px;white-space:nowrap;box-shadow:none;
+}
+#modal .cp-symbol :is([data-hint-hide],[data-hint-all]){margin-left:auto}
+#modal .cp-symbol [data-hint-go],#modal .pair-title .cp-match [data-follow-go]{
+  display:block;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;color:var(--accent);min-width:0;
+}
+#modal .cp-symbol [data-hint-go]{background:var(--soft)}
+.eq-card .cp-hover-pref{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin:6px 3px}
+#modal .eq-card .cp-hover-pref input{width:14px;height:14px;min-height:0;margin:0;accent-color:var(--accent)}
+.eq-pinned .cp-hover-pref,.cp-match[hidden],.cp-match button[hidden]{display:none}
+#modal .pair-title .cp-switch[aria-pressed=true]{color:var(--accent);background:var(--active)}
+.cp-match{
+  min-width:0;max-width:min(48%,240px);display:flex;align-items:center;flex:0 1 auto;
+  background:var(--surface);border-radius:7px;
+}
+.cp-choices{top:38px;right:10px;max-height:min(60%,330px);overflow:auto;width:355px;padding:5px}
+#modal .cp-choices button{display:block;width:100%;text-align:left;font-size:12px;padding:7px;white-space:normal}
+.cp-choices strong{display:block;color:var(--accent)}
+.cp-choices span{display:block;margin-top:3px;color:var(--muted);overflow-wrap:anywhere}

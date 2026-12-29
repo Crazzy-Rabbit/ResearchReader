@@ -27,6 +27,33 @@
 ## 读一篇论文
 
 <details>
+<summary>一段话分在两页，摘到笔记里会是什么样？</summary>
+
+在这篇示例论文中，作者把关键数字写在了下一页。拖选整段后，右边的笔记保留了完整的结论和两页的链接。
+
+![跨页摘录](images/multipage.png)
+
+</details>
+
+<details>
+<summary>看附录里的推导时，怎样查 X 的含义？</summary>
+
+将鼠标停在 X 上，浮窗中会显示定义和出处。正文还停在左侧，可以同时核对定理和证明。
+
+![公式旁的定义和出处](images/hover.png)
+
+</details>
+
+<details>
+<summary>昨天删掉的高亮还能找回来吗？</summary>
+
+打开「批注历史」，展开删除记录。确认是要找的那一句后，就能把高亮和当时的备注一起恢复。
+
+![恢复已删除的批注](images/history.png)
+
+</details>
+
+<details>
 <summary>边看图边做笔记，屏幕怎么排？</summary>
 
 左边翻 PDF，右边的笔记不会跟着翻页。选中一句原文就能摘录，也可以直接把截图粘贴到右边。

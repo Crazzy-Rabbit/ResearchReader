@@ -86,7 +86,7 @@ const PaperColumns=(()=>{
         '<button data-trim>精调裁边与页眉页脚…</button>'+
         '<p>双栏论文可逐栏放大。按 ← → 切换左栏、右栏和下一页，按 ↑ ↓ 滚动。</p>'+
         '<label class="ro-check"><span>复制和摘录时整理断行</span><input type="checkbox" role="switch" data-clean-copy></label>'+
-        '<p>连续滚动时可跨页选择并复制。公式、连字符和上下标请核对原文。</p>';
+        '<p>连续滚动时可跨页高亮、批注、复制和摘录。公式、连字符和上下标请核对原文。</p>';
       pane.append(pop);
       $('[data-trim]',pop).onclick=()=>{pop.hidePopover();trim();};
       for(const b of pop.querySelectorAll('[data-column-mode]')){

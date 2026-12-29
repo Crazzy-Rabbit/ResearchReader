@@ -12,7 +12,7 @@
 
 ### Windows 10 或 11
 
-[下载 Windows 64 位版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.1.0/ResearchReader-1.1.0-Windows-x64.zip)　适用于 Intel 或 AMD 处理器
+[下载 Windows 64 位版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.2.0/ResearchReader-1.2.0-Windows-x64.zip)　适用于 Intel 或 AMD 处理器
 
 1. 右键点击下载的压缩包，选择解压全部文件。
 2. 打开解压后的 `ResearchReader` 文件夹，双击 `Install.cmd`。
@@ -20,7 +20,7 @@
 
 ### Mac
 
-[下载 Apple 芯片版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.1.0/ResearchReader-1.1.0-macOS-AppleSilicon.zip)　[下载 Intel 版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.1.0/ResearchReader-1.1.0-macOS-Intel.zip)　需要 macOS 14 或更高版本
+[下载 Apple 芯片版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.2.0/ResearchReader-1.2.0-macOS-AppleSilicon.zip)　[下载 Intel 版](https://github.com/Crazzy-Rabbit/ResearchReader/releases/download/v1.2.0/ResearchReader-1.2.0-macOS-Intel.zip)　需要 macOS 14 或更高版本
 
 不确定选哪个？点屏幕左上角的苹果菜单，打开「关于本机」。看到 Apple M 系列芯片就选 Apple 芯片版，看到 Intel 就选 Intel 版。
 
@@ -29,7 +29,7 @@
 <details>
 <summary>系统提示无法验证开发者，怎么办？</summary>
 
-v1.1.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先确认文件来自[本项目的发布页](https://github.com/Crazzy-Rabbit/ResearchReader/releases/tag/v1.1.0)。如果是学校或单位管理的电脑，可能需要联系管理员。
+v1.2.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先确认文件来自[本项目的发布页](https://github.com/Crazzy-Rabbit/ResearchReader/releases/tag/v1.2.0)。如果是学校或单位管理的电脑，可能需要联系管理员。
 
 </details>
 
@@ -63,17 +63,23 @@ v1.1.0 没有代码签名或 Apple 公证。如果系统拦截了安装，请先
 
 | 想做什么 | 第一步 |
 | --- | --- |
-| [把正文和补充材料放在一起看](docs/guide.md#对照正文和补充材料) | 在文章标题下点「正文与附件」，两边可以分别翻页 |
-| [找出公式里一个符号的定义](docs/guide.md#公式和符号) | 选中符号，点「速查」 |
+| [放大一行小字](docs/guide.md#一句话跨了两页怎么一起摘下来) | 指向那一行，按住 `Ctrl` 滚动滚轮，Mac 用 `⌘` |
+| [摘录跨页的句子](docs/guide.md#一句话跨了两页怎么一起摘下来) | 按住鼠标从上一页拖到下一页，松开后点「笔记」 |
+| [把正文和补充材料放在一起看](docs/guide.md#对照正文和补充材料) | 点「正文与附件」，再点栏顶的定理或公式提示，另一边会翻到相应位置 |
+| [找出公式里一个符号的定义](docs/guide.md#公式和符号) | 鼠标停在符号上，点浮窗里的页码核对原文 |
 | [看着图读结果](docs/guide.md#图表和原文对照) | 框选图表，点「固定图表」，翻页时图会留在旁边 |
 | [比较几篇论文的 Methods](docs/guide.md#一起读几篇论文) | 在「全部文献」点「批量整理」，勾选论文后点「按章节阅读」 |
 | [让 Edge 显示画过的重点](docs/guide.md#用-edge-读同一份-pdf) | 在阅读器里打开「PDF 批注同步与撤销」，先核对要修改的文件 |
+| [找回误删的高亮](docs/guide.md#找回删掉的批注) | 打开「PDF 批注同步与撤销」，点「批注历史」 |
+| [整理磁盘上的 PDF](docs/guide.md#给-pdf-改名或换个文件夹) | 在「原始文件夹」找到文件，点「整理」预览新名字和位置 |
 
-![逐行浏览论文里的公式，选中某一行后可以回到原文核对](docs/images/formula.png)
+![左边看定理，右边读证明。鼠标停在 X 上就能查看定义和出处](docs/images/hover.png)
 
 ## 会改动原来的 PDF 吗？
 
 导入和记笔记都不会改动原文件。默认情况下，高亮也只保存在文献库。
+
+在「原始文件夹」里改显示名称也不会改原件。只有勾选「同时移动或重命名原 PDF」并确认后，磁盘上的位置或文件名才会改变。
 
 如果开启「保存时同步写入本机 PDF」，批注就会写进文件。**把 PDF 发给别人时，对方也能看到这些批注。** 右侧的阅读笔记不会写进 PDF。
 

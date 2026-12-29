@@ -1,3 +1,14 @@
+.ph-dialog.lk-dialog{width:min(590px,94vw)}
+.ph-list{overflow-y:auto;max-height:60vh;overscroll-behavior:contain;font-size:14px}
+.ph-list details{padding:12px 4px;border-bottom:1px solid var(--border)}
+.ph-list summary{cursor:pointer;line-height:1.7}
+.ph-list time,.ph-state small{font-size:12px;color:var(--muted)}
+.ph-list time{float:right;font-variant-numeric:tabular-nums}
+.ph-list summary span{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:var(--muted)}
+.ph-state{background:var(--well);border-radius:10px;padding:12px;margin:8px 0}
+.ph-state p{overflow-wrap:anywhere;line-height:1.65;margin:6px 0;white-space:pre-wrap}
+.ph-state button,.ph-list button{font-size:12px;margin-top:4px}
+.ph-state .ph-note{border-left:2px solid var(--accent);padding-left:10px}
 .ps-box.lk-dialog{width:min(490px,93vw)}
 .ps-section{display:grid;gap:12px;font-size:14px;overflow-wrap:anywhere}
 .ps-history,.ps-actions,.ps-section label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}

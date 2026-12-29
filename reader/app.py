@@ -107,10 +107,11 @@ from reader.knowledge import topics, simlab
 topics.register(app)
 simlab.register(app)
 from reader.workspace import trail
-from reader.library import filebridge
+from reader.library import filebridge,arrange
 from reader.pdf import chaptertour
 trail.register(app)
 filebridge.register(app)
+arrange.register(app)
 chaptertour.register(app)
 from reader.workspace import scenes, progress, pairpoints
 from reader.library import inbox

@@ -333,6 +333,7 @@ function attachReader(pane,r,source=null){
     }
   }
   function jump(n,track=true,side=0){
+    stopScroll();
     if(!doc||!container.children.length)return;
     n=Math.min(doc.numPages,Math.max(1,Math.round(+n)||current));
     const dest=container.children[n-1];if(!dest)return;
@@ -385,79 +386,212 @@ function attachReader(pane,r,source=null){
       }
     }
     if(!scrolling())return;
-    const y=container.scrollTop+Math.min(180,container.clientHeight*.32),step=prefs.columns;
-    let i=rowStart(current)-1;
-    while(i>0&&container.children[i].offsetTop>y)i-=step;
-    while(i+step<doc.numPages&&container.children[i+step].offsetTop<=y)i+=step;
-    if(i!==rowStart(current)-1)remember(i+1);
+    const y=container.scrollTop+Math.min(180,container.clientHeight*.32),step=spread();
+    const i=rowStart(current)-1;
+    if(container.children[i].offsetTop<=y&&(i+step>=doc.numPages||container.children[i+step].offsetTop>y))return;
+    // Dragging the scrollbar across a long paper should not walk every page.
+    let lo=0,hi=Math.ceil(doc.numPages/step);
+    while(hi-lo>1){
+      const mid=Math.floor((lo+hi)/2);
+      if(container.children[mid*step].offsetTop>y)hi=mid;else lo=mid;
+    }
+    if(lo*step!==i)remember(lo*step+1);
   };
+  // Keep the same page and text nodes while changing magnification. The next
+  // bitmap is drawn offscreen and replaces the old one only once it is ready.
+  const visible=new Set(),pages=new Map(),pending=new Set();
+  let running=0,selecting=false,releaseFrame,zooming=false;
+  const ratios=new Map();
+  const selected=el=>{
+    const s=window.getSelection();
+    return !!(s?.rangeCount&&!s.isCollapsed&&s.getRangeAt(0).intersectsNode(el));
+  };
+  function dropBitmap(el,item){
+    item.render?.cancel();
+    if(item.canvas){
+      item.canvas.remove();item.canvas.width=item.canvas.height=0;
+      item.canvas=null;item.width=0;
+    }
+  }
+  function forget(el,item){
+    dropBitmap(el,item);
+    item.text?.cancel();
+    pages.delete(el);
+    el.replaceChildren();
+    item.pg?.cleanup();
+  }
+  function evict(){
+    for(const [el,item] of pages){
+      if(visible.has(el))continue;
+      if(selected(el)){
+        // Never retain a stack of full-size bitmaps for a long selection.
+        if(!item.drawing)dropBitmap(el,item);
+      }else forget(el,item);
+    }
+  }
+  function selectionChanged(){
+    if(!releaseFrame&&pages.size>visible.size)
+      releaseFrame=requestAnimationFrame(()=>{releaseFrame=0;evict();});
+  }
+  const selectionEnded=()=>{selecting=false;selectionChanged();};
+  document.addEventListener('selectionchange',selectionChanged);
+  container.addEventListener('pointerdown',e=>{
+    selecting=e.button===0&&!container.dataset.ink&&!!e.target.closest('.textLayer');
+  });
+  document.addEventListener('pointerup',selectionEnded,true);
+  document.addEventListener('pointercancel',selectionEnded,true);
   function wipe(){
+    stopScroll();
+    clearTimeout(zoomTimer);cancelAnimationFrame(zoomFrame);
+    zoomGoal=null;zooming=false;container.classList.remove('wheel-zoom');
     ++layout;vis?.disconnect();vis=null;displayed=[];
-    for(const el of container.querySelectorAll('.sheet'))el.stop?.();
+    pending.clear();visible.clear();
+    for(const [el,item] of pages)forget(el,item);
     container.replaceChildren();
   }
-  async function draw(el,version){
-    if(el.stop||version!==layout)return;
-    let render,text,alive=true,pg,canvas;
-    el.stop=()=>{
-      alive=false;render?.cancel();text?.cancel();
-      if(canvas&&canvas!==el.hold)canvas.width=canvas.height=0;
-      el.replaceChildren();el.stop=null;pg?.cleanup();
-    };
+  function pageFor(el){
+    if(!pages.has(el))pages.set(el,{ready:doc.getPage(+el.dataset.n)});
+    return pages.get(el);
+  }
+  function sizePage(el,ratio){
+    const n=+el.dataset.n;
+    if(ratios.get(n)===ratio)return;
+    ratios.set(n,ratio);
+    const anchor=n<current&&scrolling()?container.children[current-1]:null;
+    const top=anchor?.offsetTop;
+    el.style.height='calc(var(--leaf) * '+ratio+')';
+    if(anchor&&anchor.offsetTop!==top)container.scrollTop+=anchor.offsetTop-top;
+  }
+  function fitText(el,item){
+    if(!item.layer||!item.textWidth)return;
+    item.layer.style.transform='scale('+(el.clientWidth/item.textWidth)+') '+item.rotation;
+  }
+  function linkText(el,item){
+    if(!item.finished||item.links===el.clientWidth||zooming)return;
+    item.links=el.clientWidth;
+    for(const b of el.querySelectorAll('.figure-link'))b.remove();
+    utils.paintMatches(el);ink.linkFigures(el);
+  }
+  async function textFor(el,item){
     try{
-      pg=await doc.getPage(Number(el.dataset.n));
-      if(!alive)return;
+      const pg=item.pg=await item.ready;
+      if(pages.get(el)!==item)return false;
       const base=pg.getViewport({scale:1});
-      if(columns.active()){
+      sizePage(el,base.height/base.width);
+      const runs=await pg.getTextContent();
+      if(pages.get(el)!==item||!el.clientWidth)return false;
+      const scale=el.clientWidth/base.width,viewport=pg.getViewport({scale});
+      const layer=item.layer=document.createElement('div');
+      layer.className='textLayer';
+      item.textWidth=el.clientWidth;
+      layer.style.setProperty('--total-scale-factor',String(scale*pg.userUnit));
+      el.append(layer);
+      item.text=new pdfjs.TextLayer({textContentSource:runs,container:layer,viewport});
+      // Preserve the unscaled PDF.js coordinate system even while the grid changes
+      // width. Its absolutely positioned text spans use percentages of this box.
+      const w=viewport.width,h=viewport.height,angle=viewport.rotation;
+      layer.style.width=(angle%180?h:w)+'px';
+      layer.style.height=(angle%180?w:h)+'px';
+      item.rotation=angle===90?'translateX('+w+'px) rotate(90deg)':
+        angle===180?'translate('+w+'px,'+h+'px) rotate(180deg)':
+        angle===270?'translateY('+h+'px) rotate(270deg)':'';
+      fitText(el,item);
+      await item.text.render();
+      if(pages.get(el)!==item)return false;
+      if(!(angle%180))alignText(item.text.textDivs,runs.items,el.clientWidth/base.width*pg.userUnit);
+      item.text=null;item.finished=true;
+      if(visible.has(el))linkText(el,item);
+      return true;
+    }catch{
+      if(pages.get(el)===item){item.layer?.remove();item.task=null;}
+      return false;
+    }
+  }
+  async function afterMotion(el,item){
+    while(scrolling()&&!selecting&&!selected(el)&&performance.now()-lastMotion<95&&pages.get(el)===item)
+      await new Promise(done=>setTimeout(done,100));
+    if(pages.get(el)===item){
+      if(item.finished)linkText(el,item);
+      else item.task??=textFor(el,item);
+    }
+  }
+  container.ensureSelectionText=async(first,last)=>{
+    const v=layout;
+    if(!doc||first<1||last>doc.numPages||first>last||last-first>=80)return false;
+    for(let n=first;n<=last;n++){
+      const el=container.children[n-1];
+      if(v!==layout||!el||el.hidden||!selected(el))return false;
+      const item=pageFor(el);
+      if(!await (item.task??=textFor(el,item)))return false;
+    }
+    return v===layout;
+  };
+  async function draw(el,item){
+    let canvas;
+    const alive=()=>pages.get(el)===item&&visible.has(el);
+    try{
+      const pg=item.pg=await item.ready;
+      if(!alive())return;
+      const base=pg.getViewport({scale:1});
+      if(columns.active()&&!item.measured){
         await columns.measure(pg);
-        if(!alive||current!==pg.pageNumber||el.hidden||version!==layout)return;
+        if(!alive()||current!==pg.pageNumber||el.hidden)return;
+        item.measured=true;
         const w=fittedWidth(container.clientWidth-24,current);
         container.style.setProperty('--leaf',w+'px');
-        el.style.width=w+'px';el.style.height=w*base.height/base.width+'px';
+        el.style.width=w+'px';
+        sizePage(el,base.height/base.width);
         columns.home(el);
         if(el.pendingOffset)restoreOffset(el.pendingOffset);
         el.pendingOffset=null;
         schedule();
       }
-      const scale=el.clientWidth/base.width;
-      const viewport=pg.getViewport({scale});
-      const delta=viewport.height-el.offsetHeight;
-      const before=el.offsetTop<container.scrollTop&&+el.dataset.n<current;
-      const position=container.children[current-1]?.offsetTop;
-      el.style.height=viewport.height+'px';
-      if(before&&Math.abs(delta)>1)container.scrollTop+=container.children[current-1].offsetTop-position;
+      sizePage(el,base.height/base.width);
+      const width=el.clientWidth;
+      if(!width||item.width===width)return;
+      const viewport=pg.getViewport({scale:width/base.width});
       const budget=copy?4500000:7000000;
       const dpr=Math.min(Math.max(devicePixelRatio,1.25),2.25,Math.sqrt(budget/(viewport.width*viewport.height)),11000/Math.max(viewport.width,viewport.height));
       canvas=document.createElement('canvas');
       canvas.width=Math.ceil(viewport.width*dpr);canvas.height=Math.ceil(viewport.height*dpr);
-      const layer=document.createElement('div');layer.className='textLayer';
-      layer.style.setProperty('--total-scale-factor',String(scale*pg.userUnit));
-      const preview=el.querySelector('canvas.zoom-preview');
-      if(!preview)el.replaceChildren(canvas,layer);
-      render=pg.render({canvas,viewport,annotationMode:pdfjs.AnnotationMode.DISABLE,transform:[dpr,0,0,dpr,0,0]});
+      const render=item.render=pg.render({canvas,viewport,annotationMode:pdfjs.AnnotationMode.DISABLE,transform:[dpr,0,0,dpr,0,0]});
       await render.promise;
-      if(!alive)return;
-      if(preview){el.replaceChildren(canvas,layer);preview.width=preview.height=0;}
+      if(!alive()||(width!==el.clientWidth&&item.canvas))return;
       canvas.dataset.rendered='true';
+      if(item.canvas){
+        item.canvas.replaceWith(canvas);item.canvas.width=item.canvas.height=0;
+      }else el.prepend(canvas);
+      item.canvas=canvas;item.width=width;
       if(+el.dataset.n===current)space.dispatchEvent(new Event('locationchange'));
       ink.paint(el);
-      if(source?.proof&&source.digest===file.digest&&source.page===+el.dataset.n)Trace.paint(el,source.proof);
-      // Text, links and geometry can wait during a fling. Never delay the next canvas.
-      async function textLayer(){
-      while(scrolling()&&performance.now()-lastMotion<95&&alive)
-        await new Promise(done=>setTimeout(done,105));
-      if(!alive)return;
-      const runs=await pg.getTextContent();
-      if(!alive)return;
-      text=new pdfjs.TextLayer({textContentSource:runs,container:layer,viewport});
-      await text.render();
-      if(!alive)return;
-      alignText(text.textDivs,runs.items,scale*pg.userUnit);
-      utils.paintMatches(el);ink.linkFigures(el);
+      if(!item.traced&&source?.proof&&source.digest===file.digest&&source.page===+el.dataset.n){
+        Trace.paint(el,source.proof);item.traced=true;
       }
-      textLayer().catch(()=>{if(alive)layer.replaceChildren();});
+      afterMotion(el,item);
     }catch(err){
-      if(alive&&!text)el.textContent='本页无法显示，请使用“单独打开”。';
+      if(alive()&&!item.canvas&&err.name!=='RenderingCancelledException'){
+        const msg=document.createElement('span');msg.textContent='本页无法显示，请使用“单独打开”。';el.append(msg);
+      }
+    }finally{
+      if(canvas&&canvas!==item.canvas)canvas.width=canvas.height=0;
+      item.render=null;
+    }
+  }
+  function drain(){
+    while(running<2&&pending.size){
+      let next;
+      for(const el of pending)if(!next||Math.abs(+el.dataset.n-current)<Math.abs(+next.dataset.n-current))next=el;
+      pending.delete(next);
+      if(next.hidden||!visible.has(next))continue;
+      const item=pageFor(next);
+      if(item.drawing||item.canvas&&(zooming||item.width===next.clientWidth))continue;
+      item.drawing=next.clientWidth;running++;
+      draw(next,item).finally(()=>{
+        const stale=item.drawing!==next.clientWidth;
+        item.drawing=0;running--;
+        if(stale&&pages.get(next)===item&&visible.has(next)&&!zooming)pending.add(next);
+        drain();
+      });
     }
   }
   // On Windows the DOM and the canvas can choose different fallback fonts for
@@ -478,10 +612,6 @@ function attachReader(pane,r,source=null){
   }
   function arrange(){
     if(!doc||!initial||!container.clientWidth)return;
-    clearTimeout(zoomTimer);container.classList.remove('wheel-zoom');
-    const old=container.children[current-1];
-    const preview=old?.querySelector('canvas[data-rendered],canvas.zoom-preview');
-    if(preview){old.hold=preview;preview.classList.add('zoom-preview');delete preview.dataset.rendered;}
     wipe();
     const full=(container.clientWidth-24-(spread()-1)*12)/spread();
     const pageFit=Math.floor((container.clientHeight-24)*initial.width/initial.height);
@@ -490,84 +620,81 @@ function attachReader(pane,r,source=null){
     container.style.setProperty('--leaf',w+'px');
     container.style.setProperty('--leaves',spread());
     container.dataset.flow=scrolling()?'scroll':'turn';
-    const height=w*initial.height/initial.width, version=layout;
-    const frag=document.createDocumentFragment(),paged=!scrolling();
+    const version=layout,frag=document.createDocumentFragment(),paged=!scrolling();
     for(let i=1;i<=doc.numPages;i++){
       const el=document.createElement('div');el.className='sheet';el.dataset.n=i;
       if(paged)el.hidden=true;
-      el.style.cssText='width:'+w+'px;height:'+height+'px';frag.append(el);
+      if(columns.active())el.style.width=w+'px';
+      el.style.height='calc(var(--leaf) * '+(ratios.get(i)||initial.height/initial.width)+')';
+      frag.append(el);
     }
     container.append(frag);displayRow(current);
-    if(preview)container.children[current-1]?.append(preview);
-    // Drop obsolete jobs on fast scrolling. Keep the current page ahead of prefetch.
-    const pending=new Set(),retained=new Set();
-    let running=0;
-    const drain=()=>{
-      if(version!==layout)return;
-      while(running<2&&pending.size){
-        let next;
-        for(const el of pending)if(!next||Math.abs(+el.dataset.n-current)<Math.abs(+next.dataset.n-current))next=el;
-        pending.delete(next);
-        if(!next.hidden&&!next.stop){
-          running++;draw(next,version).finally(()=>{running--;drain();});
-        }
-      }
-    };
     vis=new IntersectionObserver(entries=>{
       if(version!==layout)return;
       for(const {isIntersecting,target} of entries){
-        if(isIntersecting){retained.delete(target);if(!target.stop)pending.add(target);}
-        else{pending.delete(target);if(target.stop)retained.add(target);}
+        if(isIntersecting){visible.add(target);pending.add(target);}
+        else{visible.delete(target);pending.delete(target);}
       }
-      const sel=window.getSelection();
-      for(const el of retained){
-        if(sel?.rangeCount&&!sel.isCollapsed&&sel.getRangeAt(0).intersectsNode(el))continue;
-        el.stop?.();retained.delete(el);
-      }
-      drain();
+      evict();drain();
     },{root:container,rootMargin:'720px 0px'});
     for(const el of container.children)vis.observe(el);
     jump(current,false,columns.side());showScale();
   }
-  function zoomAt(next,x=container.clientWidth/2,y=container.clientHeight/2,live=false){
+  function finishZoom(){
+    clearTimeout(zoomTimer);zooming=false;
+    container.classList.remove('wheel-zoom');
+    storeView();
+    for(const el of visible){
+      const item=pages.get(el);
+      if(item?.canvas&&item.width!==el.clientWidth){
+        // Old links are in the previous CSS pixel coordinates.
+        for(const b of el.querySelectorAll('.figure-link'))b.remove();
+        item.links=0;
+        if(item.drawing!==el.clientWidth)item.render?.cancel();
+      }else if(item?.finished)linkText(el,item);
+      pending.add(el);
+    }
+    drain();schedule();
+  }
+  function zoomAt(next,x=container.clientWidth/2,y=container.clientHeight/2,live=false,target=null){
     if(!doc)return;
-    const el=container.children[current-1];if(!el)return;
+    stopScroll();
+    const el=target?.parentNode===container?target:container.children[current-1];
+    if(!el?.offsetWidth||!el.offsetHeight)return;
     const dx=(container.scrollLeft+x-el.offsetLeft)/el.offsetWidth;
     const dy=(container.scrollTop+y-el.offsetTop)/el.offsetHeight;
     if(next!==null){
       prefs.fitPage=false;
       zoom=Math.min(4,Math.max(.2,next||1));
-      if(!copy)localStorage.setItem('pdfview.'+file.digest,JSON.stringify(prefs));
-      if(!copy)localStorage.setItem('pdfzoom.'+file.digest,zoom);
     }
-    const rel=current;
-    if(live){
-      const full=(container.clientWidth-24-12*(spread()-1))/spread();
-      const w=fittedWidth(full,current);
-      const ratio=w/el.offsetWidth;
-      container.style.setProperty('--leaf',w+'px');container.classList.add('wheel-zoom');
-      for(const node of container.children){
-        node.style.height=parseFloat(node.style.height)*ratio+'px';
-        node.style.width=w+'px';
-      }
-      parts.fit.textContent=Math.round(zoom*100)+'%';
-      clearTimeout(zoomTimer);zoomTimer=setTimeout(()=>zoomAt(null),115);
-    }else arrange();
-    const after=container.children[rel-1];
-    if(after){
-      container.scrollLeft=after.offsetLeft+dx*after.offsetWidth-x;
-      container.scrollTop=after.offsetTop+dy*after.offsetHeight-y;
-      if(columns.active()&&!live)after.pendingOffset=pane.snapshot();
+    const full=(container.clientWidth-24-12*(spread()-1))/spread();
+    const w=fittedWidth(full,current);
+    const changed=el.offsetWidth!==w;
+    if(changed){
+      zooming=true;
+      container.classList.add('wheel-zoom');
+      // One CSS change scales every known page ratio, including mixed paper sizes.
+      container.style.setProperty('--leaf',w+'px');
+      if(columns.active())el.style.width=w+'px';
+      container.scrollLeft=el.offsetLeft+dx*el.offsetWidth-x;
+      container.scrollTop=el.offsetTop+dy*el.offsetHeight-y;
+      for(const [sheet,item] of pages)fitText(sheet,item);
     }
+    showScale();clearTimeout(zoomTimer);
+    if(live)zoomTimer=setTimeout(finishZoom,105);
+    else finishZoom();
   }
-  for(const [k,d] of [['minus',-.15],['fit',0],['plus',.15]])parts[k].onclick=()=>{
-    zoomAt(d?zoom+d:1);
-    if(!d&&doc&&columns.active()){
-      const el=container.children[current-1];
-      columns.home(el);el.pendingOffset={dy:el.pendingOffset?.dy,dx:null};
-      restoreOffset(el.pendingOffset);
-    }
-  };
+  for(const [k,d] of [['minus',-.15],['fit',0],['plus',.15]]){
+    parts[k].onmousedown=e=>{if(!e.button&&selected(container))e.preventDefault();};
+    parts[k].onclick=()=>{
+      zoomAt(d?zoom+d:1);
+      if(!d&&doc&&columns.active()){
+        const el=container.children[current-1];
+        columns.home(el);el.pendingOffset={dy:el.pendingOffset?.dy,dx:null};
+        restoreOffset(el.pendingOffset);
+      }
+    };
+  }
   container.ondblclick=e=>{
     if(e.defaultPrevented)return;
     if(container.dataset.ink||e.target.closest('.textLayer span')||!e.target.closest('.sheet'))return;
@@ -582,17 +709,47 @@ function attachReader(pane,r,source=null){
     if(redraw&&doc){ink.reset();arrange();container.scrollLeft=0;}
     schedule();StudioTabs.persist();
   };
+  // Smooth discrete wheel steps only. A trackpad already supplies momentum.
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let scrollFrame=0,remaining=0,lastStep=0;
+  function stopScroll(){
+    if(scrollFrame)cancelAnimationFrame(scrollFrame);
+    scrollFrame=0;remaining=0;
+  }
+  function glide(now){
+    scrollFrame=0;
+    const dt=Math.max(8,Math.min(45,now-lastStep));
+    lastStep=now;
+    const from=container.scrollTop;
+    container.scrollTop+=Math.abs(remaining)<3?remaining:remaining*(1-Math.exp(-dt/40));
+    const used=container.scrollTop-from;
+    remaining-=used;
+    if(used&&Math.abs(remaining)>.55)scrollFrame=requestAnimationFrame(glide);
+    else remaining=0;
+  }
+  container.addEventListener('pointerdown',stopScroll);
   container.addEventListener('wheel',e=>{
-    if(!e.ctrlKey&&!e.metaKey)return;
-    e.preventDefault();
-    if(!doc||!e.deltaY)return;
+    if(e.defaultPrevented||!e.deltaY||!doc)return;
+    const mode=e.deltaMode,dy=e.deltaY*(mode===1?16:mode===2?container.clientHeight:1);
+    if(!e.ctrlKey&&!e.metaKey){
+      if(!scrolling()||selecting||e.shiftKey||e.altKey||e.deltaX||!e.cancelable||reduced.matches||
+        (!mode&&(Math.abs(dy)<80||!Number.isInteger(dy)))){stopScroll();return;}
+      e.preventDefault();
+      if(remaining*dy<0)remaining=0;
+      remaining+=dy;
+      if(!scrollFrame){
+        lastStep=performance.now()-12;
+        scrollFrame=requestAnimationFrame(glide);
+      }
+      return;
+    }
+    e.preventDefault();stopScroll();
     const rect=container.getBoundingClientRect(),el=e.target.closest('.sheet');
-    if(el)remember(+el.dataset.n);
-    zoomGoal=(zoomGoal||zoom)*Math.exp(Math.max(-.22,Math.min(.22,-.0017*e.deltaY)));
+    zoomGoal=Math.min(4,Math.max(.2,(zoomGoal||zoom)*Math.exp(Math.max(-.22,Math.min(.22,-.0017*dy)))));
     cancelAnimationFrame(zoomFrame);
     zoomFrame=requestAnimationFrame(()=>{
       const goal=zoomGoal;zoomGoal=null;
-      if(doc)zoomAt(goal,e.clientX-rect.left,e.clientY-rect.top,true);
+      if(doc)zoomAt(goal,e.clientX-rect.left,e.clientY-rect.top,true,el);
     });
   },{passive:false});
   let width=0,height=0;
@@ -629,7 +786,7 @@ function attachReader(pane,r,source=null){
     prefs.columns=prefs.columns===2?2:1;
     loadingLocation={digest:file.digest,page:Number(targetPage)||restore?.page||state.positions[file.digest]||1,zoom,prefs:{...prefs}};
     for(const key of ['dx','dy'])if(Number.isFinite(restore?.[key]))loadingLocation[key]=restore[key];
-    columns.reset();
+    ratios.clear();columns.reset();
     container.dataset.tone=prefs.tone;
     const url='/api/pdf/'+file.id, root='/static/pdfjs/';
     parts['external'].href='/api/annotated/'+file.id;
@@ -663,6 +820,10 @@ function attachReader(pane,r,source=null){
   parts['edition'].onchange=()=>{utils.savePoint();openFile();};
   function end(){
     checkpoint();
+    cancelAnimationFrame(releaseFrame);
+    document.removeEventListener('selectionchange',selectionChanged);
+    document.removeEventListener('pointerup',selectionEnded,true);
+    document.removeEventListener('pointercancel',selectionEnded,true);
     window.removeEventListener('pagehide',checkpoint);space.removeEventListener('readerclose',end);
     loupe.close();utils.close();columns.close();ink.close();++session;resize.disconnect();clearTimeout(timer);
     clearTimeout(zoomTimer);cancelAnimationFrame(zoomFrame);

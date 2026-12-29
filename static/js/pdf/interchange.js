@@ -3,6 +3,65 @@ const PDFSync=(()=>{
   const active=()=>$('.workspace .reader.selected-pane',modal)||$('.workspace .reader',modal);
   const request=(op,digest,opts={})=>api('pdf-sync',{op,digest,epoch:state.epoch,...opts});
   let version=null,checking=false,refreshLibrary=false;
+  function historyPanel(file,pane){
+    const panel=TempStack.panel('批注历史',`<section class="ph-list"></section><button class="plain" data-ph-more hidden>查看更早的记录</button>`);
+    panel.classList.add('ph-dialog');
+    const list=$('.ph-list',panel),more=$('[data-ph-more]',panel),err=$('[role=alert]',panel);
+    let cursor=null,latest=null;
+    const types={highlight:'高亮',underline:'下划线',line:'画线'};
+    const colors={yellow:'黄',green:'绿',blue:'蓝',purple:'紫',red:'红'};
+    function version(row,key){
+      const x=row[key];
+      if(!x)return '';
+      const text=row.prior&&row.saved?(key==='prior'?'修改前':'修改后'):(row.saved?'保存时':'删除前');
+      return `<section class="ph-state">
+        <small>${text}　${colors[x.tint]||''}色${types[x.style]||'批注'}</small>
+        ${x.quote?`<p>${esc(x.quote)}</p>`:''}
+        ${x.note?`<p class="ph-note">${esc(x.note)}</p>`:''}
+        <button data-ph-restore="${row.id}" data-side="${key}">${row.saved?'恢复这个版本':'恢复已删除批注'}</button></section>`;
+    }
+    async function loadPage(){
+      try{
+        more.disabled=true;
+        const result=await request('timeline',file,{before:cursor});
+        if(!panel.open)return;
+        if(cursor&&latest!==result.latest){err.textContent='批注已更新，请重新打开历史。';return;}
+        latest=result.latest;cursor=result.before;
+        if(!result.items.length&&!list.children.length)list.textContent='这份 PDF 还没有批注记录。';
+        for(const row of result.items){
+          const x=row.saved||row.prior;
+          const el=document.createElement('details');
+          const range=x.page===x.end?x.page:x.page+'–'+x.end;
+          el.innerHTML=`<summary><strong>${esc(row.kind)}</strong>　第 ${range} 页 <time>${esc(row.stamp||'时间未知')}</time>
+            <span>${esc(x.note||x.quote||types[x.style]||'批注')}</span></summary>
+            ${version(row,'prior')}${version(row,'saved')}
+            <button class="plain" data-ph-open="${x.page}">回到原文</button>`;
+          list.append(el);
+        }
+        more.hidden=!cursor;
+      }catch(e){err.textContent=e.message;}
+      finally{more.disabled=false;}
+    }
+    list.onclick=async e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b.dataset.phOpen){
+        panel.close();
+        $('[data-part=paper-view]',pane)?.jumpSource({digest:file,page:+b.dataset.phOpen});
+        return;
+      }
+      if(!b.dataset.phRestore)return;
+      if(!await ask('恢复所选批注？','本次恢复会记入历史。跨页标记将整段恢复。已开启 PDF 同步时，文件也会更新。','恢复批注'))return;
+      b.disabled=true;
+      try{
+        const info=await request('restore',file,{side:b.dataset.side,id:+b.dataset.phRestore,latest,confirm:true});
+        await pane.pdfSync?.refresh();
+        panel.close();
+        toast(info.error||'批注已恢复，可撤销');
+      }catch(e){err.textContent=e.message;b.disabled=false;}
+    };
+    more.onclick=loadPage;loadPage();
+  }
   function bind(pane,current,save,reload){
     const btn=$('[data-pdf-sync]',pane);
     const digest=()=>current()?.digest;
@@ -23,7 +82,7 @@ const PDFSync=(()=>{
       const d=TempStack.panel('PDF 批注',`
         <section class="ps-section">
           <div class="ps-history"><button data-hist="undo">撤销批注</button><button data-hist="redo">重做批注</button>
-          <small>Ctrl / ⌘ Z　·　Shift Z 重做</small></div>
+          <button data-ph-history>批注历史</button></div>
           <label><input type="checkbox" ${info.enabled?'checked':''}> 保存时同步写入本机 PDF</label>
           <p>已选同步目录中的 PDF 会写回原件。没有可用原件时会生成带批注副本。颜色、位置和批注文字会随文件分享，阅读笔记保留在库内。</p>
           <strong>${info.source?'原件':'批注副本'} · ${esc(info.name)}</strong>
@@ -41,6 +100,7 @@ const PDFSync=(()=>{
         $('[data-sync-action=export]',d).disabled=!check.checked;
       }
       draw(info);
+      $('[data-ph-history]',d).onclick=()=>{d.close();historyPanel(file,pane);};
       for(const b of $$('[data-hist]',d))b.onclick=()=>{d.close();command(b.dataset.hist);};
       check.onchange=async()=>{
         check.disabled=true;

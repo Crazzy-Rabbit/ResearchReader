@@ -166,11 +166,13 @@ const Equations=(()=>{
         <button class="plain" data-eq-steps>逐行推导</button><button class="plain" data-eq-pin></button><button class="plain" data-eq-close aria-label="关闭公式预览">${icon('close')}</button></div>
         <form class="eq-query"><input type="search" aria-label="输入公式编号或符号" placeholder="公式编号或符号，如 3、β" maxlength="40">
         <button type="submit" class="plain">查找</button><button type="button" class="plain" data-eq-track>追踪定义</button><button type="button" class="plain" data-eq-all>全部公式</button></form>
+        <label class="cp-hover-pref"><input type="checkbox" data-hover-toggle> 悬停符号显示原文定义</label>
         <div class="eq-status" role="status"></div><div class="eq-results"></div>
         <div class="eq-bottom"><button class="plain" data-eq-go></button>
         <button class="plain" data-eq-prev aria-label="上一条">${icon('left')}</button>
         <span></span><button class="plain" data-eq-next aria-label="下一条">${icon('right')}</button></div>`;
       pane.append(card);
+      PDFCompanion.preference(q('[data-hover-toggle]'));
       q('[data-eq-close]').onclick=dismiss;
       q('[data-eq-steps]').onclick=sequence;
       q('[data-eq-all]').onclick=()=>open();

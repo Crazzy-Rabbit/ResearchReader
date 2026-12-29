@@ -215,6 +215,16 @@ def register(app):
             if origin not in documents or target not in documents:
                 raise ValueError('找不到原 PDF，请重新打开文献。')
             path=documents[target]
+        if op=='follow':
+            from reader.pdf.companion import catalogue, related
+            if target==origin:raise ValueError('请选择正文与另一份附件。')
+            try:
+                def read(sha,supplement):
+                    p=documents[sha]
+                    return catalogue(str(p),p.stat().st_mtime_ns,sha,supplement)
+                return jsonify(pairs=related(read(origin,False),read(target,True)))
+            except (OSError,RuntimeError,pdfengine.FileDataError):
+                raise ValueError('这份 PDF 的文字暂时无法读取。') from None
         if op=='magnify':
             page=data.get('page')
             try:

@@ -130,6 +130,45 @@ const FileBridge=(()=>{
     };
     d.showModal();
   }
+  async function arrange({r,f,index,path}){
+    const base={epoch:state.epoch,file:f.id,paper:r.id,source:path,index,digest:f.digest,version:r.version};
+    const send=(op,body={})=>api('file-arrange',{op,...base,...body});
+    let data;
+    try{data=await send('options');}catch(e){toast(e.message);return;}
+    const d=TempStack.panel('整理文件',`<section class="fa-fields">
+      <label>库内显示名称<input maxlength="65" data-fa-label value="${esc(data.alias)}" placeholder="${esc(data.name)}"></label>
+      <label class="fa-choice"><input type="checkbox" data-fa-disk ${data.dirs.length?'':'disabled'}> 同时移动或重命名原 PDF</label>
+      <small>${data.dirs.length?'不勾选时只改显示名称，原文件和文件夹保持不变。':'只能调整同步目录中可访问的原件。这里可以修改库内显示名称。'}</small>
+      <section data-fa-destination hidden>
+        <label>目标文件夹<select data-fa-dir>${data.dirs.map(p=>`<option ${p===data.folder?'selected':''} value="${esc(p)}">${esc(p)}</option>`).join('')}</select></label>
+        <label>文件名<input data-fa-name value="${esc(data.name)}"></label>
+        <small>只移动这份 PDF。正文与附件的关联、分类和阅读记录不变。</small>
+      </section>
+      <footer><button data-fa-preview class="primary">预览修改</button></footer>
+    </section>`);
+    d.classList.add('fa-box');
+    const q=sel=>$(sel,d),disk=q('[data-fa-disk]'),save=q('[data-fa-preview]'),err=q('[role=alert]');
+    disk.onchange=()=>q('[data-fa-destination]').hidden=!disk.checked;
+    save.onclick=async()=>{
+      const fields={disk:disk.checked,alias:q('[data-fa-label]').value,folder:q('[data-fa-dir]').value,name:q('[data-fa-name]').value};
+      save.disabled=true;err.textContent='';
+      try{
+        const {plan}=await send('preview',fields);
+        const message=`显示名称　${plan.alias||'沿用文件名'}\n${plan.disk?`\n原位置\n${plan.source}\n\n新位置\n${plan.target}`:'原文件保持不变。'}`;
+        if(!await ask(plan.disk?'确认调整磁盘上的原文件？':'修改库内显示名称？',message,plan.disk?'确认调整':'保存'))return;
+        const result=await send('apply',{...fields,plan,confirm:true});
+        state.records=state.records.map(x=>x.id===result.record.id?result.record:x);
+        d.close();
+        if(plan.disk){
+          const parts=plan.target.split(/[\\/]/).filter(Boolean).slice(0,-1);
+          selection='\\'+parts.join('\\').toLowerCase();search='';savedTop=0;
+        }
+        folders();render();
+        toast(result.disk?'原文件位置已更新':'显示名称已更新');
+      }catch(e){err.textContent=e.message;}
+      finally{save.disabled=false;}
+    };
+  }
   function render(){
     if(lastEpoch!==state.epoch){selection=search='';savedTop=0;lastEpoch=state.epoch;}
     heading('原始文件夹','按原始存放位置浏览，打开本机归档副本。');
@@ -188,15 +227,17 @@ const FileBridge=(()=>{
       out.innerHTML=rows.map(({r,f,path},i)=>`<article>
         <button class="plain fb-open" data-fb-open="${i}" title="${esc(path)}">
           <small>${code(r.id)}　${esc(f===r?'正文':f.edition_name||f.kind||'附件')}</small>
-          <b>${esc(f===r?r.nickname||leaf(path).replace(/\.pdf$/i,''):leaf(path))}</b>
+          <b>${esc(f===r?r.nickname||leaf(path).replace(/\.pdf$/i,''):f.edition_name||leaf(path))}</b>
           <span>${esc(r.title)}</span><small>${esc(path)}</small>
         </button>
+        ${absolute(path)?`<button class="plain fb-arrange" data-fb-arrange="${i}" title="调整库内名称或原文件位置">整理</button>`:''}
         <button class="plain" data-fb-show="${i}" title="定位所在文件夹" aria-label="定位所在文件夹">${icon('folder')}</button>
       </article>`).join('')||'<p class="empty">此处没有匹配的 PDF</p>';
       list.replaceChildren(out);
       list.scrollTop=savedTop;
       list.onclick=async e=>{
         const b=e.target.closest('button');if(!b)return;
+        if(b.hasAttribute('data-fb-arrange')){await arrange(rows[+b.dataset.fbArrange]);return;}
         const {r,f,index,path}=rows[+(b.dataset.fbOpen??b.dataset.fbShow)];
         if(b.hasAttribute('data-fb-open')){openAt(r,f);return;}
         if(absolute(path)){

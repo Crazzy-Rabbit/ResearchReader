@@ -52,6 +52,12 @@ def scan(known,unstable,*,manual=False):
         pending={r[0] for r in db.execute('SELECT digest FROM pdf_native_links WHERE pending=1')}
     paths={Path(name) for row in rows for name in row['source'].splitlines() if Path(name).is_absolute()}
     roots=[Path(x['path']) for x in folders.config()['roots']]
+    # Forget paths that were moved out, even if an unchanged file later returns.
+    for key in known.keys() | unstable.keys():
+        path=Path(key)
+        if not path.is_file():
+            known.pop(key,None)
+            unstable.pop(key,None)
     incoming=False
     total=library_serial
     def stable(path,stamp):

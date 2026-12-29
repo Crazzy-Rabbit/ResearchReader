@@ -18,6 +18,16 @@
 .fb-filter span{font-size:13px;color:var(--muted);font-weight:500;overflow-wrap:anywhere}
 .fb-filter input{width:min(270px,56%);padding:8px 11px;font-size:13px;margin-left:auto}
 .fb-list{overflow:auto;flex:1}
+.fb-list .fb-arrange{color:var(--muted);font-size:12px;padding:6px}
+.fa-box.lk-dialog{width:min(550px,94vw)}
+.fa-fields,.fa-fields [data-fa-destination]:not([hidden]){display:grid;gap:12px;min-width:0;font-size:14px}
+.fa-fields label:not(.fa-choice){display:grid;gap:7px;min-width:0}
+.fa-fields .fa-choice{display:flex;align-items:center;gap:7px}
+.fa-fields input:not([type=checkbox]),.fa-fields select{width:100%;min-width:0}
+.fa-fields .fa-choice input{width:16px;margin:0;accent-color:var(--accent)}
+.fa-fields small{font-size:12px;color:var(--muted);line-height:1.65}
+#confirm p{white-space:pre-line;overflow-wrap:anywhere}
+.fa-fields footer{display:flex;justify-content:end}
 .fb-list article{display:flex;gap:12px;padding:8px 17px;border-bottom:1px solid var(--border);align-items:center}
 .fb-list article:hover{background:var(--well)}
 .fb-list .fb-open,.fb-where span{display:grid;justify-items:start;justify-content:stretch;min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:left;gap:4px;line-height:1.55;font-size:13px;color:var(--text);font-weight:420}
@@ -33,4 +43,14 @@
 .fb-locations .fb-where{display:flex;align-items:center;gap:12px;justify-content:flex-start;width:100%;padding:10px;text-align:left}
 .fb-where .ico{flex:none;color:var(--accent)}
 .fb-dropping::after,.fb-dropping #modal[open]::after{content:"松开即可在本机打开 PDF";pointer-events:none;position:fixed;inset:12px;z-index:999;display:grid;place-items:center;font-weight:600;font-size:18px;color:var(--accent);border-radius:16px;border:2px dashed var(--accent);background:color-mix(in srgb,var(--surface) 85%,transparent)}
-@media(max-width:920px){.fb-layout{height:auto;grid-template-columns:minmax(0,1fr)}.fb-layout .fb-tree{max-height:215px;border:0;border-bottom:1px solid var(--border)}.fb-list{max-height:65dvh}.fb-list article{padding-inline:12px}}
+@media(max-width:920px){.fb-layout{height:auto;grid-template-columns:minmax(0,1fr)}.fb-layout .fb-tree{max-height:215px;border:0;border-bottom:1px solid var(--border)}.fb-list{max-height:65dvh}.fb-list .fb-arrange{color:var(--muted);font-size:12px;padding:6px}
+.fa-box.lk-dialog{width:min(550px,94vw)}
+.fa-fields,.fa-fields [data-fa-destination]:not([hidden]){display:grid;gap:12px;min-width:0;font-size:14px}
+.fa-fields label:not(.fa-choice){display:grid;gap:7px;min-width:0}
+.fa-fields .fa-choice{display:flex;align-items:center;gap:7px}
+.fa-fields input:not([type=checkbox]),.fa-fields select{width:100%;min-width:0}
+.fa-fields .fa-choice input{width:16px;margin:0;accent-color:var(--accent)}
+.fa-fields small{font-size:12px;color:var(--muted);line-height:1.65}
+#confirm p{white-space:pre-line;overflow-wrap:anywhere}
+.fa-fields footer{display:flex;justify-content:end}
+.fb-list article{padding-inline:12px}}

@@ -74,3 +74,8 @@
  .desk header h2{font-size:13px}
  .desk .pair-title{padding-block:4px}
 }
+
+/* The page stays in the grid as its high-resolution canvas changes. */
+.desk .pdf-body [data-part=paper-view] .sheet{width:var(--leaf);contain:layout paint}
+.desk .pdf-body .wheel-zoom .sheet>.textLayer{visibility:visible;pointer-events:none}
+.desk .pdf-body .wheel-zoom .sheet>.ink-layer{visibility:visible}

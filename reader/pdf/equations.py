@@ -251,7 +251,7 @@ def definitions(paper,body):
     if not isinstance(term,str):
         raise ValueError('请输入符号。')
     term=clean(term)
-    if op in ('bind','scan'):
+    if op in ('bind','scan','hint'):
         lens.pattern(term)
     with s.connect() as db:
         s.check_epoch(db,body)
@@ -280,12 +280,23 @@ def definitions(paper,body):
                 raise ValueError('请选择要解除的关联。')
             db.execute("DELETE FROM symbol_definitions WHERE paper=? AND id=? AND digest=?",
                        (paper,body['id'],digest))
-        elif op!='links':
+        elif op not in ('links','hint'):
             raise ValueError('未知的符号操作。')
         if op!='scan':
             rows=db.execute("""SELECT * FROM symbol_definitions WHERE paper=?
                 ORDER BY id DESC""",(paper,))
-            return [dict(dict(x),rects=json.loads(x['rects'])) for x in rows if x['digest'] in docs]
+            linked=[dict(dict(x),rects=json.loads(x['rects'])) for x in rows if x['digest'] in docs]
+            if op!='hint':return linked
+            page=body.get('page')
+            if type(page) is not int or page<1:
+                raise ValueError('请检查页码。')
+            # Hover scans only the current document and its visible partner.
+            main=db.execute('SELECT digest FROM papers WHERE id=?',(paper,)).fetchone()[0]
+            partner=body.get('partner') if digest==main else main
+            pair={k:v for k,v in docs.items() if k==digest or k==partner}
+    if op=='hint':
+        from reader.pdf.companion import hint
+        return dict(item=hint(linked,pair,term,digest,page))
 
     # The open file has already been queried by the local lookup panel.
     # Release the database lock before walking any long supplements.

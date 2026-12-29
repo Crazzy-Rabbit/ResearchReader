@@ -86,6 +86,8 @@ const Crossref=(()=>{
     let disposed=false,hover=null,hoverTimer,preview,dialog;
     let navigation=0;
     const eq=Equations.bind(pane,r,activeFile,jump);
+    const clearHover=PDFCompanion.bindHover(pane,container,r,activeFile,jump);
+    const clearFollow=same&&pane.classList.contains('other-reader')?PDFCompanion.bindFollow(workspace,r,post,jump):null;
     function jump(src,save=false){
       const token=++navigation;
       const dest=same?views()[src.digest===r.digest?0:1]:container;
@@ -566,7 +568,7 @@ const Crossref=(()=>{
       img.onpointerup=img.onpointercancel=()=>drag=null;
       img.ondblclick=()=>box.close();
     },true);
-    return {link,jump,activate:(e,sheet)=>{const b=hit(e,sheet);if(e.shiftKey&&b?.xr?.key)panel('links',b.xr);else b?.click();},close:()=>{disposed=true;indicate(null,true);eq.close();dialog?.close();known.clear();}};
+    return {link,jump,activate:(e,sheet)=>{const b=hit(e,sheet);if(e.shiftKey&&b?.xr?.key)panel('links',b.xr);else b?.click();},close:()=>{disposed=true;clearHover();clearFollow?.();indicate(null,true);eq.close();dialog?.close();known.clear();}};
   }
   return {bind,captions};
 })();

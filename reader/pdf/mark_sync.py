@@ -11,7 +11,7 @@ import uuid
 
 from flask import request, jsonify, send_file
 from reader import storage as s
-from reader.pdf import native
+from reader.pdf import native,mark_history
 from reader.library import folders
 from reader.library.versions import local_file
 
@@ -29,6 +29,9 @@ def init(db):
         id INTEGER PRIMARY KEY AUTOINCREMENT,digest TEXT,mark INTEGER,prev TEXT,next TEXT,
         undone INTEGER DEFAULT 0)""")
     db.execute('CREATE INDEX IF NOT EXISTS pdf_action_stack ON pdf_actions(digest,undone,id)')
+
+
+    mark_history.init(db)
 
 
 def enabled():
@@ -68,37 +71,40 @@ def pending(db,i,sha):
         ON CONFLICT(mark) DO UPDATE SET pending=1""",(sha,i,'rr-'+uuid.uuid4().hex))
 
 
-def log(db,i,sha,previous):
+def log(db,i,sha,previous,batch=None,kind=''):
     db.execute("DELETE FROM pdf_actions WHERE digest=? AND undone=1",(sha,))
-    db.execute("INSERT INTO pdf_actions(digest,mark,prev,next) VALUES(?,?,?,?)",
-               (sha,i,json.dumps(previous),json.dumps(snapshot(db,i))))
-    db.execute('''DELETE FROM pdf_actions WHERE digest=? AND id NOT IN
-        (SELECT id FROM pdf_actions WHERE digest=? ORDER BY id DESC LIMIT 80)''',(sha,sha))
+    current=snapshot(db,i)
+    action=db.execute("INSERT INTO pdf_actions(digest,mark,prev,next) VALUES(?,?,?,?)",
+               (sha,i,json.dumps(previous,ensure_ascii=False),json.dumps(current,ensure_ascii=False))).lastrowid
+    mark_history.record(db,sha,i,previous,current,kind,batch,action)
+    mark_history.trim(db,sha)
     pending(db,i,sha)
 
 
 def undo(db,sha,redo=False):
-    row=db.execute('SELECT * FROM pdf_actions WHERE digest=? AND undone=? ORDER BY id '+
-                   ('ASC' if redo else 'DESC')+' LIMIT 1',(sha,int(redo))).fetchone()
-    if not row:raise ValueError('没有可以重做的批注。' if redo else '没有可以撤销的批注。')
-    expected=json.loads(row['prev' if redo else 'next'])
-    saved=json.loads(row['next' if redo else 'prev'])
-    i=row['mark']
-    cur=snapshot(db,i)
-    keys=('digest','style','page','tint','rects','note','quote')
-    if bool(cur)!=bool(expected) or cur and any(cur[k]!=expected[k] for k in keys):
-        raise s.Conflict('这条批注已更改，未覆盖其他操作。')
+    group=uuid.uuid4().hex
+    for row in mark_history.group(db,sha,redo):
+        expected=json.loads(row['prev' if redo else 'next'])
+        saved=json.loads(row['next' if redo else 'prev'])
+        i=row['mark']
+        cur=snapshot(db,i)
+        if bool(cur)!=bool(expected) or cur and any(cur[k]!=expected[k] for k in mark_history.KEYS):
+            raise s.Conflict('这条批注已更改，未覆盖其他操作。')
+        replace_mark(db,sha,i,cur,saved,row['id'])
+        db.execute('UPDATE pdf_actions SET undone=? WHERE id=?',(int(not redo),row['id']))
+        mark_history.record(db,sha,i,cur,snapshot(db,i),'重做' if redo else '撤销',group)
+        pending(db,i,sha)
+
+
+def replace_mark(db,sha,i,cur,saved,seq):
+    keys=mark_history.KEYS
     db.execute('DELETE FROM pdf_marks WHERE id=? AND digest=?',(i,sha))
     if saved:
-        rev=max(cur['rev'] if cur else 0,saved['rev'],row['id'])+1
+        rev=max(cur['rev'] if cur else 0,saved['rev'],seq)+1
         db.execute('INSERT INTO pdf_marks(id,digest,style,page,tint,rects,note,quote,rev) VALUES(?,?,?,?,?,?,?,?,?)',
                    [i,*[saved[k] for k in keys],rev])
         if saved['topic']:db.execute('INSERT OR REPLACE INTO mark_topics VALUES(?,?)',(i,saved['topic']))
         if saved['solved_at']:db.execute('INSERT OR REPLACE INTO solved_marks VALUES(?,?)',(i,saved['solved_at']))
-    db.execute('UPDATE pdf_actions SET undone=? WHERE id=?',(int(not redo),row['id']))
-    pending(db,i,sha)
-
-
 def text_of(archive,entry):
     if entry['style']=='line':return ''
     try:
@@ -133,17 +139,21 @@ def import_items(db,sha,archive,items):
         if old:
             db.execute('UPDATE pdf_marks SET page=?,style=?,tint=?,rects=?,quote=?,note=?,rev=rev+1 WHERE id=?',
                        (*vals,old['id']))
-            db.execute('DELETE FROM pdf_actions WHERE mark=?',(old['id'],))
+            i=old['id']
+            mark_history.invalidate(db,i)
         else:
             i=db.execute('INSERT INTO pdf_marks(digest,page,style,tint,rects,quote,note) VALUES(?,?,?,?,?,?,?)',
                          (sha,*vals)).lastrowid
             db.execute('INSERT OR REPLACE INTO pdf_native_links(digest,mark,ident) VALUES(?,?,?)',(sha,i,key))
+        mark_history.record(db,sha,i,old,snapshot(db,i),'外部修改' if old else '从 PDF 读入')
         changed=True
     for key,link in links.items():
         if key not in items and not link['pending']:
             i=link['mark']
+            prev=snapshot(db,i)
             if db.execute('DELETE FROM pdf_marks WHERE id=? AND digest=?',(i,sha)).rowcount:
-                db.execute('DELETE FROM pdf_actions WHERE mark=?',(i,))
+                mark_history.invalidate(db,i)
+                mark_history.record(db,sha,i,prev,None,'外部删除')
                 changed=True
             db.execute('DELETE FROM pdf_native_links WHERE mark=?',(i,))
     return changed
@@ -264,7 +274,13 @@ def register(app):
         op=body.get('op')
         sha=body.get('digest','')
         with gate:
+            if op=='restore':
+                with s.connect() as db:
+                    s.check_epoch(db,body)
+                    if body.get('confirm') is not True or not owner(db,sha):raise ValueError('请确认恢复。')
+                reconcile(sha,force=True)
             with s.connect() as db:
+                if op=='restore':db.execute('BEGIN IMMEDIATE')
                 s.check_epoch(db,body)
                 if op=='enable':
                     flag=s.DATA/'write-annotations'
@@ -274,7 +290,12 @@ def register(app):
                     return jsonify(enabled=enabled())
                 f=owner(db,sha)
                 if not f:raise ValueError('请选择已归档的 PDF。')
-                if op=='backup':
+                if op=='timeline':
+                    return jsonify(mark_history.timeline(db,sha,body.get('before')))
+                if op=='restore':
+                    mark_history.restore(db,sha,body)
+                    serial+=1
+                elif op=='backup':
                     root=s.DATA/'annotation-backups'/sha[:24]
                     if not root.is_dir():raise ValueError('该文件还没有写入前备份。')
                     s.open_folder(root)
@@ -286,7 +307,7 @@ def register(app):
                     for row in db.execute('SELECT id FROM pdf_marks WHERE digest=?',(sha,)):
                         pending(db,row[0],sha)
                 elif op not in ('status','refresh','merge'):raise ValueError('无效同步操作。')
-            if op in ('refresh','export','merge'):reconcile(sha,force=True,merge=op=='merge')
+            if op in ('refresh','export','merge','restore'):reconcile(sha,force=True,merge=op=='merge')
             return jsonify(report(sha))
 
     @app.get('/api/annotated/<int:num>')
